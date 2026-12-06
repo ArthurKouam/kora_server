@@ -136,6 +136,12 @@ export interface ApiDefinition {
     index: typeof routes['candidates.index']
     show: typeof routes['candidates.show']
   }
+  candidateDocuments: {
+    store: typeof routes['candidate_documents.store']
+    getParse: typeof routes['candidate_documents.get_parse']
+    parse: typeof routes['candidate_documents.parse']
+    applyParsedData: typeof routes['candidate_documents.apply_parsed_data']
+  }
   talentPool: {
     index: typeof routes['talent_pool.index']
     tags: typeof routes['talent_pool.tags']

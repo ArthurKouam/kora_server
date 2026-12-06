@@ -9,6 +9,7 @@ export const controllers = {
   Applications: () => import('#controllers/applications_controller'),
   Billing: () => import('#controllers/billing_controller'),
   BillingWebhook: () => import('#controllers/billing_webhook_controller'),
+  CandidateDocuments: () => import('#controllers/candidate_documents_controller'),
   Candidates: () => import('#controllers/candidates_controller'),
   Career: () => import('#controllers/career_controller'),
   Dashboard: () => import('#controllers/dashboard_controller'),

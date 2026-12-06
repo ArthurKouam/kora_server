@@ -32,7 +32,7 @@ export default class ApplicationsController {
             criteriaQuery.orderBy('position', 'asc')
           )
       )
-      .preload('cvDocument')
+      .preload('cvDocument', (documentQuery) => documentQuery.preload('cvParse'))
       .preload('evaluations', (evaluationsQuery) =>
         evaluationsQuery.preload('evaluator').orderBy('created_at', 'asc')
       )
@@ -62,6 +62,20 @@ export default class ApplicationsController {
 
     return response.ok({
       ...application.serialize(),
+      cvDocument: application.cvDocument
+        ? {
+            ...application.cvDocument.serialize(),
+            cvParse: application.cvDocument.cvParse
+              ? {
+                  status: application.cvDocument.cvParse.status,
+                  model: application.cvDocument.cvParse.model,
+                  error: application.cvDocument.cvParse.error,
+                  result: application.cvDocument.cvParse.result,
+                  completedAt: application.cvDocument.cvParse.completedAt?.toISO() ?? null,
+                }
+              : null,
+          }
+        : null,
       formVersion: application.formVersionId
         ? { id: application.formVersionId, definition: formDefinition }
         : null,

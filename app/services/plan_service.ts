@@ -181,6 +181,7 @@ export default class PlanService {
       capabilities: {
         talentPool: this.planHasFeature(plan, 'talentPool'),
         api: this.planHasFeature(plan, 'api'),
+        cvParsing: this.planHasFeature(plan, 'cvParsing'),
       },
     }
   }

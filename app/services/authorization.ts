@@ -35,6 +35,7 @@ export const PERMISSIONS = [
 
   // Candidats
   'candidates.read',
+  'candidates.manage',
 
   // Vivier de talents
   'talent_pool.read',
@@ -84,6 +85,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   ),
   recruiter: [
     ...PIPELINE,
+    'candidates.manage',
     'applications.request_information',
     'jobs.create',
     'jobs.update',

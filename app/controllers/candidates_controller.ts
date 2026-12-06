@@ -160,7 +160,9 @@ export default class CandidatesController {
     const candidate = await Candidate.query()
       .where('id', params.id)
       .where('organization_id', organizationId)
-      .preload('documents')
+      .preload('documents', (documentsQuery) =>
+        documentsQuery.preload('cvParse').orderBy('created_at', 'asc')
+      )
       .preload('experiences')
       .preload('educations')
       .preload('skills', (skillsQuery) => skillsQuery.preload('skill'))
@@ -177,8 +179,16 @@ export default class CandidatesController {
       .select('id', 'status')
       .first()
 
+    const documents = candidate.documents.map((document) => ({
+      ...document.serialize(),
+      cvParse: document.cvParse
+        ? { status: document.cvParse.status, completedAt: document.cvParse.completedAt?.toISO() ?? null }
+        : null,
+    }))
+
     return response.ok({
       ...candidate.serialize(),
+      documents,
       talentPool: poolEntry ? { id: poolEntry.id, status: poolEntry.status } : null,
     })
   }

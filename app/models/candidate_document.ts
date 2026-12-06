@@ -3,6 +3,7 @@ import { belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import Candidate from '#models/candidate'
 import Application from '#models/application'
+import CvParse from '#models/cv_parse'
 
 export default class CandidateDocument extends CandidateDocumentSchema {
   static selfAssignPrimaryKey = false
@@ -12,4 +13,7 @@ export default class CandidateDocument extends CandidateDocumentSchema {
 
   @belongsTo(() => Application)
   declare application: BelongsTo<typeof Application>
+
+  @belongsTo(() => CvParse, { foreignKey: 'cvParseId' })
+  declare cvParse: BelongsTo<typeof CvParse>
 }
