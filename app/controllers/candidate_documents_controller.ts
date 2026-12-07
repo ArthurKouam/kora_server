@@ -49,9 +49,14 @@ export default class CandidateDocumentsController {
     return Organization.find(user.organizationId)
   }
 
-  private async loadDocument(organizationId: string, documentId: string): Promise<CandidateDocument> {
+  private async loadDocument(
+    organizationId: string,
+    candidateId: string,
+    documentId: string
+  ): Promise<CandidateDocument> {
     return CandidateDocument.query()
       .where('id', documentId)
+      .where('candidate_id', candidateId)
       .whereHas('candidate', (query) => query.where('organization_id', organizationId))
       .firstOrFail()
   }
@@ -112,7 +117,11 @@ export default class CandidateDocumentsController {
     if (!organization) {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
-    const document = await this.loadDocument(organization.id, String(params.documentId))
+    const document = await this.loadDocument(
+      organization.id,
+      String(params.id),
+      String(params.documentId)
+    )
     const parse = document.cvParseId ? await CvParse.findBy('id', document.cvParseId) : null
 
     return response.ok({
@@ -128,7 +137,11 @@ export default class CandidateDocumentsController {
     if (!organization) {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
-    const document = await this.loadDocument(organization.id, String(params.documentId))
+    const document = await this.loadDocument(
+      organization.id,
+      String(params.id),
+      String(params.documentId)
+    )
     const outcome = await CvParseService.start(document.id)
 
     const body = serializeParse(document, outcome.parse)
@@ -149,7 +162,7 @@ export default class CandidateDocumentsController {
       .where('id', params.id)
       .where('organization_id', organization.id)
       .firstOrFail()
-    await this.loadDocument(organization.id, String(params.documentId))
+    await this.loadDocument(organization.id, candidate.id, String(params.documentId))
 
     const payload = await request.validateUsing(cvParseApplyValidator)
 
