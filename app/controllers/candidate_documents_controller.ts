@@ -119,8 +119,8 @@ export default class CandidateDocumentsController {
     }
     const document = await this.loadDocument(
       organization.id,
-      String(params.id),
-      String(params.documentId)
+      params.id,
+      params.documentId
     )
     const parse = document.cvParseId ? await CvParse.findBy('id', document.cvParseId) : null
 
@@ -139,8 +139,8 @@ export default class CandidateDocumentsController {
     }
     const document = await this.loadDocument(
       organization.id,
-      String(params.id),
-      String(params.documentId)
+      params.id,
+      params.documentId
     )
     const outcome = await CvParseService.start(document.id)
 
@@ -162,7 +162,7 @@ export default class CandidateDocumentsController {
       .where('id', params.id)
       .where('organization_id', organization.id)
       .firstOrFail()
-    await this.loadDocument(organization.id, candidate.id, String(params.documentId))
+    await this.loadDocument(organization.id, candidate.id, params.documentId)
 
     const payload = await request.validateUsing(cvParseApplyValidator)
 
