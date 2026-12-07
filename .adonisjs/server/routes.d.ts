@@ -88,6 +88,10 @@ export type ScannedRoutes = {
     'team_invitations.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'candidates.index': { paramsTuple?: []; params?: {} }
     'candidates.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'candidate_documents.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'candidate_documents.get_parse': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'documentId': ParamValue} }
+    'candidate_documents.parse': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'documentId': ParamValue} }
+    'candidate_documents.apply_parsed_data': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'documentId': ParamValue} }
     'talent_pool.index': { paramsTuple?: []; params?: {} }
     'talent_pool.tags': { paramsTuple?: []; params?: {} }
     'talent_pool.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -184,6 +188,7 @@ export type ScannedRoutes = {
     'team_invitations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'candidates.index': { paramsTuple?: []; params?: {} }
     'candidates.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'candidate_documents.get_parse': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'documentId': ParamValue} }
     'talent_pool.index': { paramsTuple?: []; params?: {} }
     'talent_pool.tags': { paramsTuple?: []; params?: {} }
     'talent_pool.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -248,6 +253,7 @@ export type ScannedRoutes = {
     'team_invitations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'candidates.index': { paramsTuple?: []; params?: {} }
     'candidates.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'candidate_documents.get_parse': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'documentId': ParamValue} }
     'talent_pool.index': { paramsTuple?: []; params?: {} }
     'talent_pool.tags': { paramsTuple?: []; params?: {} }
     'talent_pool.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -311,6 +317,9 @@ export type ScannedRoutes = {
     'team_invitations.store': { paramsTuple?: []; params?: {} }
     'team_invitations.resend': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'team_invitations.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'candidate_documents.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'candidate_documents.parse': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'documentId': ParamValue} }
+    'candidate_documents.apply_parsed_data': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'documentId': ParamValue} }
     'talent_pool.store': { paramsTuple?: []; params?: {} }
     'talent_pool.store_from_application': { paramsTuple?: []; params?: {} }
     'talent_pool.create_tag': { paramsTuple?: []; params?: {} }

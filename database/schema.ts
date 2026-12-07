@@ -187,14 +187,18 @@ export class AuthAccessTokenSchema extends BaseModel {
 }
 
 export class CandidateDocumentSchema extends BaseModel {
-  static $columns = ['applicationId', 'candidateId', 'createdAt', 'filePath', 'fileSize', 'id', 'mimeType', 'name', 'type', 'updatedAt'] as const
+  static $columns = ['applicationId', 'candidateId', 'contentHash', 'createdAt', 'cvParseId', 'filePath', 'fileSize', 'id', 'mimeType', 'name', 'type', 'updatedAt'] as const
   $columns = CandidateDocumentSchema.$columns
   @column()
   declare applicationId: string | null
   @column()
   declare candidateId: string
+  @column()
+  declare contentHash: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare cvParseId: string | null
   @column()
   declare filePath: string
   @column()
@@ -377,6 +381,37 @@ export class CandidateSchema extends BaseModel {
   declare updatedAt: DateTime | null
   @column()
   declare websiteUrl: string | null
+}
+
+export class CvParseSchema extends BaseModel {
+  static $columns = ['attempts', 'completedAt', 'completionTokens', 'createdAt', 'documentHash', 'error', 'id', 'model', 'promptTokens', 'result', 'startedAt', 'status', 'updatedAt'] as const
+  $columns = CvParseSchema.$columns
+  @column()
+  declare attempts: number
+  @column.dateTime()
+  declare completedAt: DateTime | null
+  @column()
+  declare completionTokens: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare documentHash: string
+  @column()
+  declare error: string | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare model: string | null
+  @column()
+  declare promptTokens: number | null
+  @column()
+  declare result: any | null
+  @column.dateTime()
+  declare startedAt: DateTime | null
+  @column()
+  declare status: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
 }
 
 export class EmailTemplateSchema extends BaseModel {

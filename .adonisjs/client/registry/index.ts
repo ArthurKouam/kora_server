@@ -510,6 +510,30 @@ const routes = {
     tokens: [{"old":"/api/v1/dashboard/candidates/:id","type":0,"val":"api","end":""},{"old":"/api/v1/dashboard/candidates/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/dashboard/candidates/:id","type":0,"val":"dashboard","end":""},{"old":"/api/v1/dashboard/candidates/:id","type":0,"val":"candidates","end":""},{"old":"/api/v1/dashboard/candidates/:id","type":1,"val":"id","end":""}],
     types: placeholder as Registry['candidates.show']['types'],
   },
+  'candidate_documents.store': {
+    methods: ["POST"],
+    pattern: '/api/v1/dashboard/candidates/:id/documents',
+    tokens: [{"old":"/api/v1/dashboard/candidates/:id/documents","type":0,"val":"api","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents","type":0,"val":"v1","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents","type":0,"val":"dashboard","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents","type":0,"val":"candidates","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents","type":1,"val":"id","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents","type":0,"val":"documents","end":""}],
+    types: placeholder as Registry['candidate_documents.store']['types'],
+  },
+  'candidate_documents.get_parse': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/dashboard/candidates/:id/documents/:documentId/parse',
+    tokens: [{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse","type":0,"val":"api","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse","type":0,"val":"v1","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse","type":0,"val":"dashboard","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse","type":0,"val":"candidates","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse","type":1,"val":"id","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse","type":0,"val":"documents","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse","type":1,"val":"documentId","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse","type":0,"val":"parse","end":""}],
+    types: placeholder as Registry['candidate_documents.get_parse']['types'],
+  },
+  'candidate_documents.parse': {
+    methods: ["POST"],
+    pattern: '/api/v1/dashboard/candidates/:id/documents/:documentId/parse',
+    tokens: [{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse","type":0,"val":"api","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse","type":0,"val":"v1","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse","type":0,"val":"dashboard","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse","type":0,"val":"candidates","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse","type":1,"val":"id","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse","type":0,"val":"documents","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse","type":1,"val":"documentId","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse","type":0,"val":"parse","end":""}],
+    types: placeholder as Registry['candidate_documents.parse']['types'],
+  },
+  'candidate_documents.apply_parsed_data': {
+    methods: ["POST"],
+    pattern: '/api/v1/dashboard/candidates/:id/documents/:documentId/parse/apply',
+    tokens: [{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse/apply","type":0,"val":"api","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse/apply","type":0,"val":"v1","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse/apply","type":0,"val":"dashboard","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse/apply","type":0,"val":"candidates","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse/apply","type":1,"val":"id","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse/apply","type":0,"val":"documents","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse/apply","type":1,"val":"documentId","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse/apply","type":0,"val":"parse","end":""},{"old":"/api/v1/dashboard/candidates/:id/documents/:documentId/parse/apply","type":0,"val":"apply","end":""}],
+    types: placeholder as Registry['candidate_documents.apply_parsed_data']['types'],
+  },
   'talent_pool.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/dashboard/talent-pool',

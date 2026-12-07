@@ -296,6 +296,23 @@ router
         router.get('candidates/:id', [controllers.Candidates, 'show'])
 
         /**
+         * Analyse des CV — capacité Enterprise (`plans.features.cvParsing`).
+         * Upload → extraction → relecture humaine → préfill de la fiche.
+         */
+        router
+          .group(() => {
+            router.post('candidates/:id/documents', [controllers.CandidateDocuments, 'store'])
+            router.get('candidates/:id/documents/:documentId/parse', [controllers.CandidateDocuments, 'getParse'])
+            router.post('candidates/:id/documents/:documentId/parse', [controllers.CandidateDocuments, 'parse'])
+            router.post('candidates/:id/documents/:documentId/parse/apply', [controllers.CandidateDocuments, 'applyParsedData'])
+          })
+          .use([
+            middleware.planFeature({ feature: 'cvParsing', label: 'Parsing des CV' }),
+            middleware.permission({ permission: ['candidates.manage'] }),
+            middleware.requireOrganization(),
+          ])
+
+        /**
          * Vivier de talents — capacité payante réservée aux forfaits ≥ 20 000 XAF.
          *
          * Le verrou de forfait (`planFeature`) passe avant le RBAC : inutile de

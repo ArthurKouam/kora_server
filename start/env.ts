@@ -29,6 +29,11 @@ export default await Env.create(new URL('../', import.meta.url), {
   // Session
   SESSION_DRIVER: Env.schema.enum(['cookie', 'memory', 'database'] as const),
 
+  // Analyse de CV (provider OpenAI-compatible)
+  CV_PARSER_API_URL: Env.schema.string.optional({ format: 'url', tld: false }),
+  CV_PARSER_API_KEY: Env.schema.secret.optional(),
+  CV_PARSER_MODEL: Env.schema.string.optional(),
+
   // Database
   DB_CONNECTION: Env.schema.enum(['postgres', 'sqlite'] as const),
 

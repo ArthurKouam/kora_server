@@ -1015,6 +1015,54 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/candidates_controller').default['show']>>>
     }
   }
+  'candidate_documents.store': {
+    methods: ["POST"]
+    pattern: '/api/v1/dashboard/candidates/:id/documents'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/candidate_documents_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/candidate_documents_controller').default['store']>>>
+    }
+  }
+  'candidate_documents.get_parse': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/dashboard/candidates/:id/documents/:documentId/parse'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { id: ParamValue; documentId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/candidate_documents_controller').default['getParse']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/candidate_documents_controller').default['getParse']>>>
+    }
+  }
+  'candidate_documents.parse': {
+    methods: ["POST"]
+    pattern: '/api/v1/dashboard/candidates/:id/documents/:documentId/parse'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { id: ParamValue; documentId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/candidate_documents_controller').default['parse']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/candidate_documents_controller').default['parse']>>>
+    }
+  }
+  'candidate_documents.apply_parsed_data': {
+    methods: ["POST"]
+    pattern: '/api/v1/dashboard/candidates/:id/documents/:documentId/parse/apply'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/cv_parse').cvParseApplyValidator)>>
+      paramsTuple: [ParamValue, ParamValue]
+      params: { id: ParamValue; documentId: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/cv_parse').cvParseApplyValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/candidate_documents_controller').default['applyParsedData']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/candidate_documents_controller').default['applyParsedData']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'talent_pool.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/dashboard/talent-pool'

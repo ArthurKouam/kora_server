@@ -77,8 +77,10 @@
     "better-sqlite3": "^12.10.0",
     "file-type": "^22.0.1",
     "luxon": "^3.7.2",
+    "mammoth": "^1.13.0",
     "pg": "^8.22.0",
-    "reflect-metadata": "^0.2.2"
+    "reflect-metadata": "^0.2.2",
+    "unpdf": "^2.2.1"
   },
   "hotHook": {
     "boundaries": [

@@ -6,8 +6,11 @@ import CandidateExperience from '#models/candidate_experience'
 import CandidateSkill from '#models/candidate_skill'
 import Job from '#models/job'
 import JobSeekerDocument from '#models/job_seeker_document'
+import Organization from '#models/organization'
 import FileStorage, { UnsupportedFileTypeError } from '#services/file_storage'
 import { validateAnswers } from '#services/form_answers_validator'
+import CvParseService from '#services/cv_parse_service'
+import PlanService from '#services/plan_service'
 import {
   jobSeekerApplyValidator,
   jobSeekerJobIndexValidator,
@@ -448,6 +451,12 @@ export default class JobSeekerJobsController {
           )
           created.cvDocumentId = cvDocument.id
           await created.save()
+
+          // Analyse auto du CV uploadé, si l'organisation le permet.
+          const organization = await Organization.findByOrFail('id', job.organizationId)
+          if (await PlanService.hasFeature(organization, 'cvParsing')) {
+            await CvParseService.start(cvDocument.id)
+          }
         }
 
         if (uploadedDocumentIds.length > 0) {

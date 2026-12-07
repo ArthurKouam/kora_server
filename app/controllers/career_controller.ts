@@ -9,6 +9,8 @@ import PendingApplication from '#models/pending_application'
 import FileStorage, { UnsupportedFileTypeError } from '#services/file_storage'
 import OtpService from '#services/otp_service'
 import Mailer from '#services/mailer'
+import CvParseService from '#services/cv_parse_service'
+import PlanService from '#services/plan_service'
 import { validateAnswers } from '#services/form_answers_validator'
 import {
   decodeApplicationConfirmationToken,
@@ -330,6 +332,11 @@ export default class CareerController {
           })
           cvDocumentId = document.id
           uploadedDocumentIds.push(document.id)
+          // Répartition automatique : trier une analyse sur le CV si
+          // l'entreprise a la capacité (hash + relecture + préfill).
+          if (await PlanService.hasFeature(organization, 'cvParsing')) {
+            await CvParseService.start(document.id)
+          }
         } catch (error) {
           if (!(error instanceof UnsupportedFileTypeError)) throw error
           await Promise.all(uploadedDocumentIds.map((id) => this.deleteDocument(id)))
