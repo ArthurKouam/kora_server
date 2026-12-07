@@ -210,7 +210,17 @@ export default class CvParseService {
     for (const key of identityKeys) {
       const value = result[key]
       if (value !== null && value !== undefined) {
-        Object.assign(candidate, { [key]: value })
+        const existingValue = candidate[key]
+        const existingIsEmpty =
+          existingValue === null ||
+          existingValue === undefined ||
+          (typeof existingValue === 'string' && existingValue.trim() === '')
+        const parsedIsEmpty =
+          typeof value === 'string' && value.trim() === ''
+
+        if (existingIsEmpty && !parsedIsEmpty) {
+          Object.assign(candidate, { [key]: value })
+        }
       }
     }
     await candidate.save()
