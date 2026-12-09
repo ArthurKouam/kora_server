@@ -63,7 +63,7 @@ async function orgFixture(slug = 'enterprise') {
   const application = await Application.create({
     jobId: job.id,
     candidateId: candidate.id,
-    status: 'screening',
+    status: 'shortlisted',
     source: 'career_page',
     appliedAt: DateTime.now(),
   })
@@ -324,7 +324,7 @@ test.group('API externe — lecture des ressources', (group) => {
     assert.deepEqual(detail.experiences, [])
 
     const applications = await client
-      .get(`${EXTERNAL}/applications?status=screening&candidateId=${fixture.candidate.id}`)
+      .get(`${EXTERNAL}/applications?status=shortlisted&candidateId=${fixture.candidate.id}`)
       .header('Authorization', `Bearer ${token}`)
     applications.assertStatus(200)
     const applicationsBody = applications.body() as unknown as {
@@ -349,7 +349,7 @@ test.group('API externe — lecture des ressources', (group) => {
       statusHistory: unknown[]
       candidate: { id: string }
     }
-    assert.equal(applicationBody.status, 'screening')
+    assert.equal(applicationBody.status, 'shortlisted')
     assert.deepEqual(applicationBody.statusHistory, [])
     assert.equal(applicationBody.candidate.id, fixture.candidate.id)
   })

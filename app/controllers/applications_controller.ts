@@ -8,6 +8,9 @@ import { updateApplicationStatusValidator } from '#validators/application'
 import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
 
+/** Statuts finaux : une candidature qui y entre ne peut plus en sortir. */
+const TERMINAL_STATUSES = new Set(['hired', 'rejected', 'withdrawn'])
+
 export default class ApplicationsController {
   /**
    * GET /applications/:id
@@ -104,6 +107,12 @@ export default class ApplicationsController {
 
     if (payload.status === application.status) {
       return response.unprocessableEntity({ error: 'Application is already in this status' })
+    }
+
+    if (TERMINAL_STATUSES.has(application.status)) {
+      return response.unprocessableEntity({
+        error: 'Application is in a terminal status and cannot be moved',
+      })
     }
 
     const previousStatus = application.status

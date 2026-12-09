@@ -265,7 +265,7 @@ export async function seedTalentPoolDemo(options: { reset?: boolean } = {}): Pro
       application = await Application.create({
         jobId: job.id,
         candidateId: candidate.id,
-        status: 'screening',
+        status: 'shortlisted',
         source: 'career_page',
         appliedAt: DateTime.now().minus({ days: 10 + PEOPLE.indexOf(person) * 3 }),
       })

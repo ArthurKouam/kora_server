@@ -6,7 +6,7 @@ import { DateTime } from 'luxon'
  * le candidat est en cours de traitement, pas encore à un statut terminal
  * (hired / rejected / withdrawn).
  */
-const ACTIVE_APPLICATION_STATUSES = ['new', 'screening', 'shortlisted', 'interview', 'offer']
+const ACTIVE_APPLICATION_STATUSES = ['new', 'shortlisted', 'interview', 'offer']
 
 export interface DashboardStat {
   value: number
@@ -79,13 +79,13 @@ export default class DashboardStatsService {
   }
 
   /**
-   * Récupère le nombre de candidatures par statut (New, Screening, Interview, Offer)
+   * Récupère le nombre de candidatures par statut (New, Shortlisted, Interview, Offer)
    * pour l'organisation donnée.
    */
   static async getApplicationStatusStats(
     organizationId: string
   ): Promise<ApplicationStatusCount[]> {
-    const statuses = ['new', 'screening', 'interview', 'offer']
+    const statuses = ['new', 'shortlisted', 'interview', 'offer']
 
     const rows = await db
       .from('applications as a')
