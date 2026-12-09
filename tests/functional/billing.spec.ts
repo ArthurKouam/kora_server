@@ -163,6 +163,23 @@ test.group('Billing — plans et visibilité publique', () => {
     assert.isFalse(plus.features.cvParsing.defined)
     assert.isTrue(plus.features.customForms.defined)
   })
+
+  test("l'API est incluse à partir du forfait Pro (20 000 XAF)", async ({ client, assert }) => {
+    const response = await client.get('/api/v1/billing/plans')
+    response.assertStatus(200)
+
+    const plus = mustFind(response.body(), (p: any) => p.slug === 'plus', 'plan "plus"')
+    const pro = mustFind(response.body(), (p: any) => p.slug === 'pro', 'plan "pro"')
+    const enterprise = mustFind(
+      response.body(),
+      (p: any) => p.slug === 'enterprise',
+      'plan "enterprise"'
+    )
+
+    assert.isFalse(plus.features.api.defined)
+    assert.isTrue(pro.features.api.defined)
+    assert.isTrue(enterprise.features.api.defined)
+  })
 })
 
 test.group('Billing — quotas', () => {
