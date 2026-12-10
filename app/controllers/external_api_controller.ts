@@ -18,7 +18,6 @@ const JOB_STATUSES: readonly string[] = ['draft', 'published', 'paused', 'closed
 
 const APPLICATION_STATUSES: readonly string[] = [
   'new',
-  'screening',
   'shortlisted',
   'interview',
   'offer',

@@ -38,7 +38,7 @@ async function fixtures() {
   const application = await Application.create({
     jobId: job.id,
     candidateId: candidate.id,
-    status: 'screening',
+    status: 'shortlisted',
     appliedAt: DateTime.now(),
   })
   return { organization, user, candidate, job, application }

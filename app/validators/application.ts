@@ -3,7 +3,6 @@ import vine from '@vinejs/vine'
 export const updateApplicationStatusValidator = vine.create({
   status: vine.enum([
     'new',
-    'screening',
     'shortlisted',
     'interview',
     'offer',

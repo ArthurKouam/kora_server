@@ -10,7 +10,6 @@ export default class extends BaseSchema {
       table
         .enum('from_status', [
           'new',
-          'screening',
           'shortlisted',
           'interview',
           'offer',
@@ -22,7 +21,6 @@ export default class extends BaseSchema {
       table
         .enum('to_status', [
           'new',
-          'screening',
           'shortlisted',
           'interview',
           'offer',

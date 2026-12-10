@@ -63,7 +63,7 @@ async function orgFixture(slug = 'enterprise') {
   const application = await Application.create({
     jobId: job.id,
     candidateId: candidate.id,
-    status: 'screening',
+    status: 'shortlisted',
     source: 'career_page',
     appliedAt: DateTime.now(),
   })
@@ -132,7 +132,22 @@ test.group('Clés API — gestion', (group) => {
     assert.isNotNull(keys.find((item) => item.id === key.id)?.revokedAt)
   })
 
-  test('refuse la gestion des clés hors forfait Enterprise', async ({ client, assert }) => {
+  test('autorise la gestion des clés avec le forfait Pro (20 000 XAF)', async ({
+    client,
+    assert,
+  }) => {
+    const { user } = await orgFixture('pro')
+
+    const response = await client
+      .post(MANAGEMENT)
+      .loginAs(user)
+      .json({ name: 'Reporting hebdomadaire' })
+
+    response.assertStatus(201)
+    assert.isString((response.body() as unknown as { token: string }).token)
+  })
+
+  test('refuse la gestion des clés avec le forfait Plus', async ({ client, assert }) => {
     const { user } = await orgFixture('plus')
 
     const response = await client.post(MANAGEMENT).loginAs(user).json({ name: 'Reporting' })
@@ -193,6 +208,15 @@ test.group('API externe — authentification et isolation', (group) => {
 
     const refreshed = await ApiKey.findOrFail(key.id)
     assert.isNotNull(refreshed.lastUsedAt)
+  })
+
+  test("accepte une clé d'une organisation Pro (20 000 XAF)", async ({ client }) => {
+    const { organization, user } = await orgFixture('pro')
+    const { token } = await ApiKeyService.create(organization.id, 'Intégration Pro', user.id)
+
+    const response = await client.get(`${EXTERNAL}/jobs`).header('Authorization', `Bearer ${token}`)
+
+    response.assertStatus(200)
   })
 
   test('refuse une requête sans clé ou avec une clé inconnue', async ({ client, assert }) => {
@@ -324,7 +348,7 @@ test.group('API externe — lecture des ressources', (group) => {
     assert.deepEqual(detail.experiences, [])
 
     const applications = await client
-      .get(`${EXTERNAL}/applications?status=screening&candidateId=${fixture.candidate.id}`)
+      .get(`${EXTERNAL}/applications?status=shortlisted&candidateId=${fixture.candidate.id}`)
       .header('Authorization', `Bearer ${token}`)
     applications.assertStatus(200)
     const applicationsBody = applications.body() as unknown as {
@@ -349,7 +373,7 @@ test.group('API externe — lecture des ressources', (group) => {
       statusHistory: unknown[]
       candidate: { id: string }
     }
-    assert.equal(applicationBody.status, 'screening')
+    assert.equal(applicationBody.status, 'shortlisted')
     assert.deepEqual(applicationBody.statusHistory, [])
     assert.equal(applicationBody.candidate.id, fixture.candidate.id)
   })
