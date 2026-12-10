@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import db from '@adonisjs/lucid/services/db'
 import Job from '#models/job'
 import JobFormVersion from '#models/job_form_version'
 import JobStatusHistory from '#models/job_status_history'
@@ -6,6 +7,17 @@ import Organization from '#models/organization'
 import PlanService from '#services/plan_service'
 import { createJobValidator, updateJobValidator } from '#validators/job'
 import { DateTime } from 'luxon'
+
+/** Statuts comptés dans le pipeline affiché sur la liste des postes. */
+const PIPELINE_STATUSES = [
+  'new',
+  'shortlisted',
+  'interview',
+  'offer',
+  'hired',
+  'rejected',
+  'withdrawn',
+] as const
 
 /** Les colonnes `decimal` sont typées string par le générateur Lucid */
 function normalizeJobPayload<
@@ -83,8 +95,41 @@ export default class JobsController {
     }
 
     const jobs = await query.paginate(page, limit)
+    const jobIds = jobs.all().map((job) => job.id)
 
-    return response.ok(jobs)
+    // Une seule agrégation pour toute la page, plutôt qu'une requête par poste.
+    const rows = jobIds.length
+      ? await db
+          .from('applications')
+          .select('job_id', 'status')
+          .count('* as total')
+          .whereIn('job_id', jobIds)
+          .groupBy('job_id', 'status')
+      : []
+
+    const countsByJob = new Map<string, Record<string, number>>()
+    for (const row of rows as Array<{ job_id: string; status: string; total: string | number }>) {
+      const counts = countsByJob.get(row.job_id) ?? {}
+      counts[row.status] = Number(row.total)
+      countsByJob.set(row.job_id, counts)
+    }
+
+    const data = jobs.all().map((job) => {
+      const stored = countsByJob.get(job.id) ?? {}
+      const byStatus = Object.fromEntries(
+        PIPELINE_STATUSES.map((status) => [status, stored[status] ?? 0])
+      ) as Record<string, number>
+
+      return {
+        ...job.serialize(),
+        pipeline: {
+          total: Object.values(byStatus).reduce((sum, count) => sum + count, 0),
+          byStatus,
+        },
+      }
+    })
+
+    return response.ok({ data, meta: jobs.getMeta() })
   }
 
   /**
