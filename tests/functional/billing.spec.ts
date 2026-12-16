@@ -155,13 +155,37 @@ test.group('Billing — plans et visibilité publique', () => {
     assert.isFalse(enterprise.isPurchasable)
   })
 
-  test('les capacités non livrées sont marquées defined: false', async ({ client, assert }) => {
+  test('les capacités livrées sont marquées defined: true', async ({ client, assert }) => {
     const response = await client.get('/api/v1/billing/plans')
     response.assertStatus(200)
 
     const plus = mustFind(response.body(), (p: any) => p.slug === 'plus', 'plan "plus"')
-    assert.isFalse(plus.features.cvParsing.defined)
+    const pro = mustFind(response.body(), (p: any) => p.slug === 'pro', 'plan "pro"')
+    const enterprise = mustFind(
+      response.body(),
+      (p: any) => p.slug === 'enterprise',
+      'plan "enterprise"'
+    )
+
+    // Le parsing des CV est livré, réservé à Enterprise : il ne doit plus
+    // apparaître « à définir » sur un forfait qui ne l'inclut pas.
+    assert.isUndefined(plus.features.cvParsing)
+    assert.isUndefined(pro.features.cvParsing)
+    assert.isTrue(enterprise.features.cvParsing.defined)
     assert.isTrue(plus.features.customForms.defined)
+    // Une capacité déjà tranchée n'est plus listée avec un point d'interrogation.
+    assert.isUndefined(plus.features.talentPool)
+    assert.isUndefined(plus.features.interviewTools)
+    assert.isUndefined(plus.features.sla)
+    assert.isUndefined(pro.features.sla)
+
+    // Seule capacité réellement non définie : les permissions renforcées de Pro.
+    const undefinedFeatures = [plus, pro, enterprise].flatMap((plan: any) =>
+      Object.entries(plan.features)
+        .filter(([, feature]: [string, any]) => feature.defined === false)
+        .map(([key]) => `${plan.slug}.${key}`)
+    )
+    assert.deepEqual(undefinedFeatures, ['pro.permissions'])
   })
 
   test("l'API est incluse à partir du forfait Pro (20 000 XAF)", async ({ client, assert }) => {
@@ -176,7 +200,8 @@ test.group('Billing — plans et visibilité publique', () => {
       'plan "enterprise"'
     )
 
-    assert.isFalse(plus.features.api.defined)
+    // Plus ne liste pas l'API (décidé : réservée à Pro+) au lieu de l'afficher « à définir ».
+    assert.isUndefined(plus.features.api)
     assert.isTrue(pro.features.api.defined)
     assert.isTrue(enterprise.features.api.defined)
   })
@@ -273,6 +298,112 @@ test.group('Billing — quotas', () => {
     const message = await PlanService.checkMemberQuota(organization)
     assert.isNotNull(message)
     assert.include(message!, 'limité à 3 membres')
+
+    await cleanup(organization)
+  })
+})
+
+test.group('Billing — changement de forfait et limites', () => {
+  test("refuse de passer à un forfait inférieur si l'usage dépasse ses limites", async ({
+    client,
+    assert,
+  }) => {
+    const { organization, owner } = await orgWithPlan('pro')
+    const plus = await Plan.query().where('slug', 'plus').firstOrFail()
+
+    // Pro = 20 offres / 10 membres. On dépasse les limites de Plus (5 / 3).
+    for (let i = 0; i < 6; i++) {
+      const job = await client
+        .post('/api/v1/dashboard/jobs')
+        .loginAs(owner)
+        .json(jobPayload(randomUUID(), `Offre ${i}`))
+      job.assertStatus(201)
+    }
+    for (let i = 0; i < 3; i++) {
+      await User.create({
+        organizationId: organization.id,
+        email: `membre-${i}-${randomUUID()}@example.test`,
+        password: 'Motdepasse2026!',
+        role: 'recruiter',
+      })
+    }
+
+    const original = NotchPayService.createPayment
+    NotchPayService.createPayment = async () => {
+      throw new Error('Aucun paiement ne doit partir quand les limites sont dépassées')
+    }
+
+    let response
+    try {
+      response = await client
+        .post('/api/v1/billing/checkout')
+        .loginAs(owner)
+        .json({ planId: plus.id })
+    } finally {
+      NotchPayService.createPayment = original
+    }
+
+    response.assertStatus(409)
+    const body = errorBody(response)
+    assert.equal(body.code, 'PLAN_LIMIT_EXCEEDED')
+    assert.match(body.error, /forfait Plus/)
+    assert.match(body.error, /6 offres actives/)
+    assert.match(body.error, /4 membres/)
+
+    const payments = await Payment.query().where('organization_id', organization.id)
+    assert.lengthOf(payments, 0)
+
+    await cleanup(organization)
+  })
+
+  test("autorise le forfait cible dès que l'usage rentre dans ses limites", async ({
+    client,
+    assert,
+  }) => {
+    const { organization, owner } = await orgWithPlan('pro')
+    const plus = await Plan.query().where('slug', 'plus').firstOrFail()
+
+    // Exactement les limites de Plus : 5 offres actives et 3 membres.
+    for (let i = 0; i < 5; i++) {
+      const job = await client
+        .post('/api/v1/dashboard/jobs')
+        .loginAs(owner)
+        .json(jobPayload(randomUUID(), `Offre ${i}`))
+      job.assertStatus(201)
+    }
+    for (let i = 0; i < 2; i++) {
+      await User.create({
+        organizationId: organization.id,
+        email: `membre-${i}-${randomUUID()}@example.test`,
+        password: 'Motdepasse2026!',
+        role: 'recruiter',
+      })
+    }
+
+    const original = NotchPayService.createPayment
+    NotchPayService.createPayment = async (input): Promise<CreatedPayment> => ({
+      transaction: {
+        id: `trx.${randomUUID()}`,
+        reference: input.reference,
+        amount: input.amount,
+        currency: 'XAF',
+        status: 'pending',
+      },
+      authorizationUrl: 'https://checkout.notchpay.co/pay/apres-reduction',
+    })
+
+    let response
+    try {
+      response = await client
+        .post('/api/v1/billing/checkout')
+        .loginAs(owner)
+        .json({ planId: plus.id })
+    } finally {
+      NotchPayService.createPayment = original
+    }
+
+    response.assertStatus(201)
+    assert.include((response.body() as { authorizationUrl: string }).authorizationUrl, 'notchpay')
 
     await cleanup(organization)
   })

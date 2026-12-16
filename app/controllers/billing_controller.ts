@@ -161,6 +161,22 @@ export default class BillingController {
       })
     }
 
+    /**
+     * Un forfait inférieur ne doit pas être achetable si l'organisation
+     * dépasse déjà ses limites (postes actifs ou membres) : on demande de
+     * réduire l'usage avant de changer de forfait.
+     */
+    const usageConflict = await PlanService.checkPlanUsage(organization, plan)
+    if (usageConflict) {
+      return response.conflict({
+        error: usageConflict.message,
+        code: 'PLAN_LIMIT_EXCEEDED',
+        usage: usageConflict.usage,
+        limits: usageConflict.limits,
+        exceeded: usageConflict.exceeded,
+      })
+    }
+
     const user = auth.use('web').getUserOrFail()
 
     /**
