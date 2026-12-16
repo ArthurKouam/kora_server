@@ -31,6 +31,7 @@ export interface TalentPoolFilters {
   country?: string
   hasCv?: boolean
   includeArchived?: boolean
+  status?: 'active' | 'archived'
 }
 
 export interface TalentPoolListFilters extends TalentPoolFilters {
@@ -200,7 +201,8 @@ export default class TalentPoolService {
       )
       .orderBy('created_at', 'desc')
 
-    if (!filters.includeArchived) query.where('status', 'active')
+    if (filters.status) query.where('status', filters.status)
+    else if (!filters.includeArchived) query.where('status', 'active')
     if (filters.sources?.length) query.whereIn('source', filters.sources)
 
     if (filters.city) {

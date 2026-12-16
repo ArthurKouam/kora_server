@@ -55,6 +55,7 @@ export default class TalentPoolController {
       country: payload.country ?? undefined,
       hasCv: payload.hasCv,
       includeArchived: payload.includeArchived,
+      status: payload.status,
     })
 
     return response.ok({

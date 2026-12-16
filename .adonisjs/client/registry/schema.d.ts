@@ -914,9 +914,9 @@ export interface Registry {
       body: {}
       paramsTuple: []
       params: {}
-      query: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/report').reportQueryValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['index']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'team_invitations.members': {
