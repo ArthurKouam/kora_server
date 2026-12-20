@@ -90,6 +90,36 @@ const routes = {
     tokens: [{"old":"/api/v1/settings/api-keys/:id","type":0,"val":"api","end":""},{"old":"/api/v1/settings/api-keys/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/settings/api-keys/:id","type":0,"val":"settings","end":""},{"old":"/api/v1/settings/api-keys/:id","type":0,"val":"api-keys","end":""},{"old":"/api/v1/settings/api-keys/:id","type":1,"val":"id","end":""}],
     types: placeholder as Registry['api_keys.destroy']['types'],
   },
+  'organization_roles.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/settings/roles',
+    tokens: [{"old":"/api/v1/settings/roles","type":0,"val":"api","end":""},{"old":"/api/v1/settings/roles","type":0,"val":"v1","end":""},{"old":"/api/v1/settings/roles","type":0,"val":"settings","end":""},{"old":"/api/v1/settings/roles","type":0,"val":"roles","end":""}],
+    types: placeholder as Registry['organization_roles.index']['types'],
+  },
+  'organization_roles.store': {
+    methods: ["POST"],
+    pattern: '/api/v1/settings/roles',
+    tokens: [{"old":"/api/v1/settings/roles","type":0,"val":"api","end":""},{"old":"/api/v1/settings/roles","type":0,"val":"v1","end":""},{"old":"/api/v1/settings/roles","type":0,"val":"settings","end":""},{"old":"/api/v1/settings/roles","type":0,"val":"roles","end":""}],
+    types: placeholder as Registry['organization_roles.store']['types'],
+  },
+  'organization_roles.update': {
+    methods: ["PUT"],
+    pattern: '/api/v1/settings/roles/:id',
+    tokens: [{"old":"/api/v1/settings/roles/:id","type":0,"val":"api","end":""},{"old":"/api/v1/settings/roles/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/settings/roles/:id","type":0,"val":"settings","end":""},{"old":"/api/v1/settings/roles/:id","type":0,"val":"roles","end":""},{"old":"/api/v1/settings/roles/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['organization_roles.update']['types'],
+  },
+  'organization_roles.destroy': {
+    methods: ["DELETE"],
+    pattern: '/api/v1/settings/roles/:id',
+    tokens: [{"old":"/api/v1/settings/roles/:id","type":0,"val":"api","end":""},{"old":"/api/v1/settings/roles/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/settings/roles/:id","type":0,"val":"settings","end":""},{"old":"/api/v1/settings/roles/:id","type":0,"val":"roles","end":""},{"old":"/api/v1/settings/roles/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['organization_roles.destroy']['types'],
+  },
+  'audit_logs.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/settings/audit-logs',
+    tokens: [{"old":"/api/v1/settings/audit-logs","type":0,"val":"api","end":""},{"old":"/api/v1/settings/audit-logs","type":0,"val":"v1","end":""},{"old":"/api/v1/settings/audit-logs","type":0,"val":"settings","end":""},{"old":"/api/v1/settings/audit-logs","type":0,"val":"audit-logs","end":""}],
+    types: placeholder as Registry['audit_logs.index']['types'],
+  },
   'billing.plans': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/billing/plans',
@@ -497,6 +527,12 @@ const routes = {
     pattern: '/api/v1/dashboard/team/invitations/:id/cancel',
     tokens: [{"old":"/api/v1/dashboard/team/invitations/:id/cancel","type":0,"val":"api","end":""},{"old":"/api/v1/dashboard/team/invitations/:id/cancel","type":0,"val":"v1","end":""},{"old":"/api/v1/dashboard/team/invitations/:id/cancel","type":0,"val":"dashboard","end":""},{"old":"/api/v1/dashboard/team/invitations/:id/cancel","type":0,"val":"team","end":""},{"old":"/api/v1/dashboard/team/invitations/:id/cancel","type":0,"val":"invitations","end":""},{"old":"/api/v1/dashboard/team/invitations/:id/cancel","type":1,"val":"id","end":""},{"old":"/api/v1/dashboard/team/invitations/:id/cancel","type":0,"val":"cancel","end":""}],
     types: placeholder as Registry['team_invitations.cancel']['types'],
+  },
+  'team_invitations.update_member_role': {
+    methods: ["PUT"],
+    pattern: '/api/v1/dashboard/team/members/:id/role',
+    tokens: [{"old":"/api/v1/dashboard/team/members/:id/role","type":0,"val":"api","end":""},{"old":"/api/v1/dashboard/team/members/:id/role","type":0,"val":"v1","end":""},{"old":"/api/v1/dashboard/team/members/:id/role","type":0,"val":"dashboard","end":""},{"old":"/api/v1/dashboard/team/members/:id/role","type":0,"val":"team","end":""},{"old":"/api/v1/dashboard/team/members/:id/role","type":0,"val":"members","end":""},{"old":"/api/v1/dashboard/team/members/:id/role","type":1,"val":"id","end":""},{"old":"/api/v1/dashboard/team/members/:id/role","type":0,"val":"role","end":""}],
+    types: placeholder as Registry['team_invitations.update_member_role']['types'],
   },
   'candidates.index': {
     methods: ["GET","HEAD"],

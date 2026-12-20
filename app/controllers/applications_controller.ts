@@ -3,6 +3,7 @@ import ApplicationStatusHistory from '#models/application_status_history'
 import CandidateDocument from '#models/candidate_document'
 import TalentPoolEntry from '#models/talent_pool_entry'
 import { streamCandidateDocument } from '#services/document_download'
+import AuditLogService from '#services/audit_log_service'
 import Mailer from '#services/mailer'
 import { updateApplicationStatusValidator } from '#validators/application'
 import type { HttpContext } from '@adonisjs/core/http'
@@ -133,6 +134,22 @@ export default class ApplicationsController {
       changedByType: 'user',
       changedByUserId: user.id,
       reason: payload.reason ?? null,
+    })
+
+    await AuditLogService.record({
+      organizationId,
+      actor: user,
+      action: 'application.status_changed',
+      resourceType: 'application',
+      resourceId: application.id,
+      description: `Candidature déplacée : ${previousStatus} → ${payload.status}`,
+      metadata: {
+        previousStatus,
+        status: payload.status,
+        reason: payload.reason ?? null,
+        jobId: application.jobId,
+      },
+      request,
     })
 
     // Email au candidat pour les décisions importantes

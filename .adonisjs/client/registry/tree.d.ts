@@ -36,6 +36,15 @@ export interface ApiDefinition {
     store: typeof routes['api_keys.store']
     destroy: typeof routes['api_keys.destroy']
   }
+  organizationRoles: {
+    index: typeof routes['organization_roles.index']
+    store: typeof routes['organization_roles.store']
+    update: typeof routes['organization_roles.update']
+    destroy: typeof routes['organization_roles.destroy']
+  }
+  auditLogs: {
+    index: typeof routes['audit_logs.index']
+  }
   billing: {
     plans: typeof routes['billing.plans']
     subscription: typeof routes['billing.subscription']
@@ -80,6 +89,7 @@ export interface ApiDefinition {
     store: typeof routes['team_invitations.store']
     resend: typeof routes['team_invitations.resend']
     cancel: typeof routes['team_invitations.cancel']
+    updateMemberRole: typeof routes['team_invitations.update_member_role']
   }
   jobSeekerAuth: {
     signup: typeof routes['job_seeker_auth.signup']

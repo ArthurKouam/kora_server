@@ -5,6 +5,7 @@ import logger from '@adonisjs/core/services/logger'
 import Organization from '#models/organization'
 import Payment from '#models/payment'
 import Plan from '#models/plan'
+import AuditLogService from '#services/audit_log_service'
 import PlanService from '#services/plan_service'
 import NotchPayService, { NotchPayError, isNotchPayPaymentStatus } from '#services/notchpay_service'
 import { buildCsv, UTF8_BOM } from '#services/csv'
@@ -393,6 +394,22 @@ export default class BillingController {
     }
 
     await PlanService.activate(organization, plan, payment.durationDays)
+
+    await AuditLogService.record({
+      organizationId: organization.id,
+      actor: auth.use('web').getUserOrFail(),
+      action: 'billing.plan_activated',
+      resourceType: 'payment',
+      resourceId: payment.id,
+      description: `Forfait ${plan.name} activé`,
+      metadata: {
+        planId: plan.id,
+        planSlug: plan.slug,
+        durationDays: payment.durationDays,
+        paymentId: payment.id,
+      },
+      request,
+    })
 
     return response.ok({
       status,

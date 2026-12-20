@@ -229,6 +229,8 @@ export default class PlanService {
         talentPool: this.planHasFeature(plan, 'talentPool'),
         api: this.planHasFeature(plan, 'api'),
         cvParsing: this.planHasFeature(plan, 'cvParsing'),
+        permissions: this.planHasFeature(plan, 'permissions'),
+        audit: this.planHasFeature(plan, 'audit'),
       },
     }
   }

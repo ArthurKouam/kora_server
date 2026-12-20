@@ -175,6 +175,66 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/api_keys_controller').default['destroy']>>>
     }
   }
+  'organization_roles.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/settings/roles'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_roles_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_roles_controller').default['index']>>>
+    }
+  }
+  'organization_roles.store': {
+    methods: ["POST"]
+    pattern: '/api/v1/settings/roles'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/settings').organizationRoleValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/settings').organizationRoleValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_roles_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_roles_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'organization_roles.update': {
+    methods: ["PUT"]
+    pattern: '/api/v1/settings/roles/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/settings').organizationRoleValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/settings').organizationRoleValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_roles_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_roles_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'organization_roles.destroy': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/settings/roles/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_roles_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_roles_controller').default['destroy']>>>
+    }
+  }
+  'audit_logs.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/settings/audit-logs'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/settings').auditLogIndexValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/audit_logs_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/audit_logs_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'billing.plans': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/billing/plans'
@@ -989,6 +1049,18 @@ export interface Registry {
       query: {}
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/team_invitations_controller').default['cancel']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/team_invitations_controller').default['cancel']>>>
+    }
+  }
+  'team_invitations.update_member_role': {
+    methods: ["PUT"]
+    pattern: '/api/v1/dashboard/team/members/:id/role'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/team_invitation').updateTeamMemberRoleValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/team_invitation').updateTeamMemberRoleValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/team_invitations_controller').default['updateMemberRole']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/team_invitations_controller').default['updateMemberRole']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'candidates.index': {

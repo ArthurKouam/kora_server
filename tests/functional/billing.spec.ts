@@ -179,13 +179,41 @@ test.group('Billing — plans et visibilité publique', () => {
     assert.isUndefined(plus.features.sla)
     assert.isUndefined(pro.features.sla)
 
-    // Seule capacité réellement non définie : les permissions renforcées de Pro.
+    // Toutes les capacités sont désormais tranchées : plus aucune « à définir ».
     const undefinedFeatures = [plus, pro, enterprise].flatMap((plan: any) =>
       Object.entries(plan.features)
         .filter(([, feature]: [string, any]) => feature.defined === false)
         .map(([key]) => `${plan.slug}.${key}`)
     )
-    assert.deepEqual(undefinedFeatures, ['pro.permissions'])
+    assert.deepEqual(undefinedFeatures, [])
+  })
+
+  test('rôles personnalisés (Pro+), rôles standards (Plus) et audit suivent le forfait', async ({
+    client,
+    assert,
+  }) => {
+    const response = await client.get('/api/v1/billing/plans')
+    response.assertStatus(200)
+
+    const plus = mustFind(response.body(), (p: any) => p.slug === 'plus', 'plan "plus"')
+    const pro = mustFind(response.body(), (p: any) => p.slug === 'pro', 'plan "pro"')
+    const enterprise = mustFind(
+      response.body(),
+      (p: any) => p.slug === 'enterprise',
+      'plan "enterprise"'
+    )
+
+    assert.isTrue(plus.features.roles.defined)
+    assert.isUndefined(plus.features.permissions)
+    assert.isTrue(plus.features.audit.defined)
+
+    assert.isUndefined(pro.features.roles)
+    assert.isTrue(pro.features.permissions.defined)
+    assert.isTrue(pro.features.audit.defined)
+
+    assert.isUndefined(enterprise.features.roles)
+    assert.isTrue(enterprise.features.permissions.defined)
+    assert.isTrue(enterprise.features.audit.defined)
   })
 
   test("l'API est incluse à partir du forfait Pro (20 000 XAF)", async ({ client, assert }) => {

@@ -9,8 +9,13 @@ import Plan from '#models/plan'
 import Payment from '#models/payment'
 import TeamInvitation from '#models/team_invitation'
 
+import OrganizationRole from '#models/organization_role'
+
 export default class Organization extends OrganizationSchema {
   static selfAssignPrimaryKey = false
+
+  @hasMany(() => OrganizationRole)
+  declare roles: HasMany<typeof OrganizationRole>
 
   @hasMany(() => User)
   declare users: HasMany<typeof User>

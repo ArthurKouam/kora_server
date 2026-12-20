@@ -2,11 +2,12 @@ import SendTeamInvitationEmail from '#jobs/send_team_invitation_email'
 import Organization from '#models/organization'
 import TeamInvitation from '#models/team_invitation'
 import PlanService from '#services/plan_service'
-import TeamInvitationService, { type TeamInvitationRole } from '#services/team_invitation'
-import {
-  acceptTeamInvitationValidator,
-  createTeamInvitationValidator,
-} from '#validators/team_invitation'
+import TeamInvitationService from '#services/team_invitation'
+import { acceptTeamInvitationValidator, createTeamInvitationValidator } from '#validators/team_invitation'
+import AuditLogService from '#services/audit_log_service'
+import OrganizationRoleService from '#services/organization_role_service'
+import { updateTeamMemberRoleValidator } from '#validators/team_invitation'
+import { can } from '#services/authorization'
 import {
   encryptTeamInvitationToken,
   maskTeamInvitationEmail,
@@ -20,11 +21,12 @@ function hasOnlyKeys(value: unknown, allowed: string[]): boolean {
   return Object.keys(value).every((key) => allowed.includes(key))
 }
 
-function staffInvitationResponse(invitation: TeamInvitation) {
+function staffInvitationResponse(invitation: TeamInvitation, roleLabel?: string) {
   return {
     id: invitation.id,
     email: invitation.email,
     role: invitation.role,
+    roleLabel,
     status: invitation.status,
     deliveryStatus: invitation.deliveryStatus,
     expiresAt: invitation.expiresAt,
@@ -36,11 +38,12 @@ function staffInvitationResponse(invitation: TeamInvitation) {
   }
 }
 
-function publicInvitationResponse(invitation: TeamInvitation) {
+function publicInvitationResponse(invitation: TeamInvitation, roleLabel?: string) {
   return {
     status: invitation.status,
     email: maskTeamInvitationEmail(invitation.email),
     role: invitation.role,
+    roleLabel,
     organization: invitation.organization ? { name: invitation.organization.name } : undefined,
     expiresAt: invitation.expiresAt,
   }
@@ -73,7 +76,17 @@ export default class TeamInvitationsController {
     }
 
     const invitations = await TeamInvitationService.list(user.organizationId)
-    return response.ok(await serialize(invitations.map(staffInvitationResponse)))
+    const labels = await OrganizationRoleService.labels(
+      user.organizationId,
+      invitations.map((invitation) => invitation.role)
+    )
+    return response.ok(
+      await serialize(
+        invitations.map((invitation) =>
+          staffInvitationResponse(invitation, labels.get(invitation.role))
+        )
+      )
+    )
   }
 
   async show({ auth, params, response, serialize }: HttpContext) {
@@ -87,7 +100,8 @@ export default class TeamInvitationsController {
       String(params.id)
     )
     if (!invitation) return response.notFound({ error: 'Invitation not found' })
-    return response.ok(await serialize(staffInvitationResponse(invitation)))
+    const label = await OrganizationRoleService.labelForRole(user.organizationId, invitation.role)
+    return response.ok(await serialize(staffInvitationResponse(invitation, label)))
   }
 
   async members({ auth, response, serialize }: HttpContext) {
@@ -97,7 +111,18 @@ export default class TeamInvitationsController {
     }
 
     const members = await TeamInvitationService.members(user.organizationId)
-    return response.ok(await serialize(UserTransformer.transform(members)))
+    const labels = await OrganizationRoleService.labels(
+      user.organizationId,
+      members.map((member) => member.role)
+    )
+    const payload = (await serialize(UserTransformer.transform(members))) as {
+      data: Array<Record<string, unknown>>
+    }
+    payload.data = payload.data.map((member) => ({
+      ...member,
+      roleLabel: labels.get(String(member.role)) ?? member.role,
+    }))
+    return response.ok(payload)
   }
 
   async store({ auth, request, response, serialize }: HttpContext) {
@@ -125,11 +150,15 @@ export default class TeamInvitationsController {
     }
 
     const payload = await request.validateUsing(createTeamInvitationValidator)
-    const result = await TeamInvitationService.create(
-      user,
-      payload.email,
-      payload.role as TeamInvitationRole
-    )
+    const role = await OrganizationRoleService.resolveAssignableRole(organization, payload.role)
+    if (!role) {
+      return response.unprocessableEntity({
+        error: 'Rôle invalide pour votre forfait.',
+        errors: [{ field: 'role', message: 'Rôle invalide pour votre forfait.' }],
+      })
+    }
+
+    const result = await TeamInvitationService.create(user, payload.email, role)
 
     if (!result.ok) {
       if (result.reason === 'already_member') {
@@ -142,7 +171,23 @@ export default class TeamInvitationsController {
     }
 
     await this.dispatchEmail(result.invitation, result.token)
-    return response.created(await serialize(staffInvitationResponse(result.invitation)))
+    await AuditLogService.record({
+      organizationId: user.organizationId,
+      actor: user,
+      action: 'team.invitation.created',
+      resourceType: 'invitation',
+      resourceId: result.invitation.id,
+      description: `Invitation envoyée à ${result.invitation.email}`,
+      metadata: { email: result.invitation.email, role: result.invitation.role },
+      request,
+    })
+    const createdLabel = await OrganizationRoleService.labelForRole(
+      user.organizationId,
+      result.invitation.role
+    )
+    return response.created(
+      await serialize(staffInvitationResponse(result.invitation, createdLabel))
+    )
   }
 
   async resend({ auth, params, request, response, serialize }: HttpContext) {
@@ -167,7 +212,21 @@ export default class TeamInvitationsController {
     }
 
     await this.dispatchEmail(result.invitation, result.token)
-    return response.ok(await serialize(staffInvitationResponse(result.invitation)))
+    await AuditLogService.record({
+      organizationId: user.organizationId,
+      actor: user,
+      action: 'team.invitation.resent',
+      resourceType: 'invitation',
+      resourceId: result.invitation.id,
+      description: `Invitation relancée pour ${result.invitation.email}`,
+      metadata: { email: result.invitation.email, role: result.invitation.role },
+      request,
+    })
+    const resentLabel = await OrganizationRoleService.labelForRole(
+      user.organizationId,
+      result.invitation.role
+    )
+    return response.ok(await serialize(staffInvitationResponse(result.invitation, resentLabel)))
   }
 
   async cancel({ auth, params, request, response, serialize }: HttpContext) {
@@ -191,7 +250,86 @@ export default class TeamInvitationsController {
       return response.conflict({ error: 'Only pending invitations can be cancelled' })
     }
 
-    return response.ok(await serialize(staffInvitationResponse(result.invitation)))
+    await AuditLogService.record({
+      organizationId: user.organizationId,
+      actor: user,
+      action: 'team.invitation.cancelled',
+      resourceType: 'invitation',
+      resourceId: result.invitation.id,
+      description: `Invitation annulée pour ${result.invitation.email}`,
+      metadata: { email: result.invitation.email, role: result.invitation.role },
+      request,
+    })
+    const cancelledLabel = await OrganizationRoleService.labelForRole(
+      user.organizationId,
+      result.invitation.role
+    )
+    return response.ok(
+      await serialize(staffInvitationResponse(result.invitation, cancelledLabel))
+    )
+  }
+
+  async updateMemberRole({ auth, params, request, response, serialize }: HttpContext) {
+    if (!hasOnlyKeys(request.body(), ['role'])) {
+      return response.unprocessableEntity({ error: 'Unexpected member fields' })
+    }
+
+    const user = auth.use('web').getUserOrFail()
+    if (!user.organizationId) {
+      return response.forbidden({ error: 'User does not belong to any organization' })
+    }
+
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(params.id))) {
+      return response.notFound({ error: 'Member not found' })
+    }
+
+    const organization = await Organization.find(user.organizationId)
+    if (!organization) return response.forbidden({ error: 'Organization not found' })
+
+    const member = await TeamInvitationService.members(user.organizationId).then((members) =>
+      members.find((candidate) => candidate.id === String(params.id))
+    )
+    if (!member) return response.notFound({ error: 'Member not found' })
+    if (member.id === user.id) {
+      return response.unprocessableEntity({ error: 'Vous ne pouvez pas modifier votre propre rôle.' })
+    }
+    if (member.role === 'owner') {
+      return response.forbidden({ error: 'Le rôle du propriétaire ne peut pas être modifié.' })
+    }
+    if (!(await can(user, 'team.invite'))) {
+      return response.forbidden({ error: 'Insufficient permissions' })
+    }
+
+    const payload = await request.validateUsing(updateTeamMemberRoleValidator)
+    const nextRole = await OrganizationRoleService.resolveAssignableRole(organization, payload.role)
+    if (!nextRole) {
+      return response.unprocessableEntity({
+        error: 'Rôle invalide pour votre forfait.',
+        errors: [{ field: 'role', message: 'Rôle invalide pour votre forfait.' }],
+      })
+    }
+
+    const previousRole = member.role
+    member.role = nextRole
+    await member.save()
+
+    const labels = await OrganizationRoleService.labels(user.organizationId, [previousRole, nextRole])
+    await AuditLogService.record({
+      organizationId: user.organizationId,
+      actor: user,
+      action: 'team.member.role_updated',
+      resourceType: 'member',
+      resourceId: member.id,
+      description: `Rôle de ${member.email} modifié : ${labels.get(previousRole) ?? previousRole} → ${labels.get(nextRole) ?? nextRole}`,
+      metadata: { email: member.email, previousRole, role: nextRole },
+      request,
+    })
+
+    const result = (await serialize(UserTransformer.transform(member))) as {
+      data: Record<string, unknown>
+    }
+    result.data = { ...result.data, roleLabel: labels.get(nextRole) ?? nextRole }
+    return response.ok(result)
   }
 
   async publicShow({ params, response, serialize }: HttpContext) {
@@ -210,7 +348,8 @@ export default class TeamInvitationsController {
       return response.ok(await serialize({ status: 'accepted', acceptedAt: invitation.acceptedAt }))
     }
 
-    return response.ok(await serialize(publicInvitationResponse(invitation)))
+    const label = await OrganizationRoleService.labelForRole(invitation.organizationId, invitation.role)
+    return response.ok(await serialize(publicInvitationResponse(invitation, label)))
   }
 
   async publicAccept({ auth, params, request, response, serialize }: HttpContext) {
@@ -260,6 +399,18 @@ export default class TeamInvitationsController {
     }
 
     await auth.use('web').login(result.user, true)
+    if (!result.idempotent) {
+      await AuditLogService.record({
+        organizationId: result.invitation.organizationId,
+        actor: result.user,
+        action: 'team.invitation.accepted',
+        resourceType: 'invitation',
+        resourceId: result.invitation.id,
+        description: `Invitation acceptée par ${result.user.email}`,
+        metadata: { email: result.user.email, role: result.user.role },
+        request,
+      })
+    }
     return response.ok(await serialize({ status: 'accepted', role: result.user.role }))
   }
 }

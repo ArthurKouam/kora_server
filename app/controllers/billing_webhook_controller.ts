@@ -4,6 +4,7 @@ import db from '@adonisjs/lucid/services/db'
 import logger from '@adonisjs/core/services/logger'
 import notchpayConfig from '#config/notchpay'
 import Payment from '#models/payment'
+import AuditLogService from '#services/audit_log_service'
 import PlanService from '#services/plan_service'
 import NotchPayService from '#services/notchpay_service'
 
@@ -151,6 +152,21 @@ export default class BillingWebhookController {
 
         if (organization && plan) {
           await PlanService.activate(organization, plan, payment.durationDays)
+          await AuditLogService.record({
+            organizationId: organization.id,
+            actor: null,
+            action: 'billing.plan_activated',
+            resourceType: 'payment',
+            resourceId: payment.id,
+            description: `Forfait ${plan.name} activé par webhook`,
+            metadata: {
+              planId: plan.id,
+              planSlug: plan.slug,
+              durationDays: payment.durationDays,
+              source: 'webhook',
+            },
+            request,
+          })
         }
       }
 
