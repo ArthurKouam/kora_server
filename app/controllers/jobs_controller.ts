@@ -4,6 +4,7 @@ import Job from '#models/job'
 import JobFormVersion from '#models/job_form_version'
 import JobStatusHistory from '#models/job_status_history'
 import Organization from '#models/organization'
+import AuditLogService from '#services/audit_log_service'
 import PlanService from '#services/plan_service'
 import { createJobValidator, updateJobValidator } from '#validators/job'
 import { DateTime } from 'luxon'
@@ -172,6 +173,17 @@ export default class JobsController {
     await job.load('organization')
     await job.load('user')
 
+    await AuditLogService.record({
+      organizationId: organization.id,
+      actor: user,
+      action: 'job.created',
+      resourceType: 'job',
+      resourceId: job.id,
+      description: `Poste « ${job.title} » créé`,
+      metadata: { title: job.title, status: job.status },
+      request,
+    })
+
     return response.created(job)
   }
 
@@ -254,6 +266,25 @@ export default class JobsController {
     await job.load('organization')
     await job.load('user')
 
+    await AuditLogService.record({
+      organizationId: user.organizationId,
+      actor: user,
+      action: 'job.updated',
+      resourceType: 'job',
+      resourceId: job.id,
+      description:
+        previousStatus !== job.status
+          ? `Poste « ${job.title} » : statut ${previousStatus} → ${job.status}`
+          : `Poste « ${job.title} » modifié`,
+      metadata: {
+        title: job.title,
+        previousStatus,
+        status: job.status,
+        fields: Object.keys(payload),
+      },
+      request,
+    })
+
     return response.ok(job)
   }
 
@@ -261,7 +292,7 @@ export default class JobsController {
    * DELETE /jobs/:id
    * Supprime un job
    */
-  async destroy({ auth, params, response }: HttpContext) {
+  async destroy({ auth, params, response, request }: HttpContext) {
     const user = auth.use('web').getUserOrFail()
     await user.load('organization')
 
@@ -275,6 +306,17 @@ export default class JobsController {
       .firstOrFail()
 
     await job.delete()
+
+    await AuditLogService.record({
+      organizationId: user.organizationId,
+      actor: user,
+      action: 'job.deleted',
+      resourceType: 'job',
+      resourceId: job.id,
+      description: `Poste « ${job.title} » supprimé`,
+      metadata: { title: job.title },
+      request,
+    })
 
     return response.noContent()
   }

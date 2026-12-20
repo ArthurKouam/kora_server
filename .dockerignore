@@ -1,0 +1,25 @@
+# Contexte de build Docker — ne garder que le nécessaire pour compiler.
+
+.git
+.github
+
+# Dépendances et sorties locales
+# (.adonisjs est versionné : il contient le registre Tuyau nécessaire au build.)
+node_modules
+build
+
+# Secrets et données locales
+.env
+.env.*
+!.env.example
+storage
+tmp
+
+# Divers
+*.log
+.DS_Store
+.agents
+.amp
+.vscode
+.fleet
+.idea

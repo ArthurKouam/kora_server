@@ -438,6 +438,12 @@ test.group('Vivier — retrait, restauration et purge', (group) => {
     const archived = await client.get(`${BASE}?includeArchived=true`).loginAs(user)
     assert.lengthOf(archived.body().data, 1)
 
+    const archivedOnly = await client.get(`${BASE}?status=archived`).loginAs(user)
+    assert.lengthOf(archivedOnly.body().data, 1)
+
+    const activeOnly = await client.get(`${BASE}?status=active`).loginAs(user)
+    assert.lengthOf(activeOnly.body().data, 0)
+
     const show = await client.get(`${BASE}/${entryId}`).loginAs(user)
     show.assertStatus(200)
     assert.equal(entryBody(show).status, 'archived')

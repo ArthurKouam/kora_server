@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import type Organization from '#models/organization'
 import ApiKey from '#models/api_key'
 import ApiKeyService from '#services/api_key_service'
+import AuditLogService from '#services/audit_log_service'
 import { createApiKeyValidator } from '#validators/settings'
 import { DateTime } from 'luxon'
 
@@ -65,6 +66,17 @@ export default class ApiKeysController {
 
     const { key, token } = await ApiKeyService.create(organization.id, payload.name, user.id)
 
+    await AuditLogService.record({
+      organizationId: organization.id,
+      actor: user,
+      action: 'api_key.created',
+      resourceType: 'api_key',
+      resourceId: key.id,
+      description: `Clé d’API « ${key.name} » créée`,
+      metadata: { name: key.name, prefix: key.prefix },
+      request: ctx.request,
+    })
+
     return ctx.response.created({
       id: key.id,
       name: key.name,
@@ -97,6 +109,17 @@ export default class ApiKeysController {
     if (!key.revokedAt) {
       key.revokedAt = DateTime.now()
       await key.save()
+
+      await AuditLogService.record({
+        organizationId: organization.id,
+        actor: ctx.auth.use('web').getUserOrFail(),
+        action: 'api_key.revoked',
+        resourceType: 'api_key',
+        resourceId: key.id,
+        description: `Clé d’API « ${key.name} » révoquée`,
+        metadata: { name: key.name, prefix: key.prefix },
+        request: ctx.request,
+      })
     }
 
     return ctx.response.ok({ id: key.id, revokedAt: key.revokedAt })

@@ -1,9 +1,12 @@
 import vine from '@vinejs/vine'
-import { TEAM_INVITATION_ROLES } from '#services/team_invitation'
 
 export const createTeamInvitationValidator = vine.create({
   email: vine.string().trim().email().maxLength(254),
-  role: vine.enum(TEAM_INVITATION_ROLES),
+  role: vine.string().trim().minLength(1).maxLength(80),
+})
+
+export const updateTeamMemberRoleValidator = vine.create({
+  role: vine.string().trim().minLength(1).maxLength(80),
 })
 
 export const acceptTeamInvitationValidator = vine.create({

@@ -14,7 +14,8 @@ import { can } from '#services/authorization'
 export default class PermissionMiddleware {
   async handle(ctx: HttpContext, next: NextFn, options: { permission: Permission[] }) {
     const user = ctx.auth.use('web').getUserOrFail()
-    const allowed = options.permission.some((permission) => can(user.role, permission))
+    const checks = await Promise.all(options.permission.map((permission) => can(user, permission)))
+    const allowed = checks.some(Boolean)
 
     if (!allowed) {
       return ctx.response.forbidden({ error: 'Insufficient permissions' })

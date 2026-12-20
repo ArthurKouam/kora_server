@@ -5,6 +5,7 @@ import logger from '@adonisjs/core/services/logger'
 import Organization from '#models/organization'
 import Payment from '#models/payment'
 import Plan from '#models/plan'
+import AuditLogService from '#services/audit_log_service'
 import PlanService from '#services/plan_service'
 import NotchPayService, { NotchPayError, isNotchPayPaymentStatus } from '#services/notchpay_service'
 import { buildCsv, UTF8_BOM } from '#services/csv'
@@ -158,6 +159,22 @@ export default class BillingController {
       return response.forbidden({
         error: 'Cette formule n’est pas disponible pour ce forfait. Contactez-nous.',
         contactEmail: plan.contactEmail,
+      })
+    }
+
+    /**
+     * Un forfait inférieur ne doit pas être achetable si l'organisation
+     * dépasse déjà ses limites (postes actifs ou membres) : on demande de
+     * réduire l'usage avant de changer de forfait.
+     */
+    const usageConflict = await PlanService.checkPlanUsage(organization, plan)
+    if (usageConflict) {
+      return response.conflict({
+        error: usageConflict.message,
+        code: 'PLAN_LIMIT_EXCEEDED',
+        usage: usageConflict.usage,
+        limits: usageConflict.limits,
+        exceeded: usageConflict.exceeded,
       })
     }
 
@@ -377,6 +394,22 @@ export default class BillingController {
     }
 
     await PlanService.activate(organization, plan, payment.durationDays)
+
+    await AuditLogService.record({
+      organizationId: organization.id,
+      actor: auth.use('web').getUserOrFail(),
+      action: 'billing.plan_activated',
+      resourceType: 'payment',
+      resourceId: payment.id,
+      description: `Forfait ${plan.name} activé`,
+      metadata: {
+        planId: plan.id,
+        planSlug: plan.slug,
+        durationDays: payment.durationDays,
+        paymentId: payment.id,
+      },
+      request,
+    })
 
     return response.ok({
       status,

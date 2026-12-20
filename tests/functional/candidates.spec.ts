@@ -184,4 +184,56 @@ test.group('Candidate index', (group) => {
     assert.lengthOf(bySearchBody.data, 1)
     assert.equal(bySearchBody.data[0].id, otherCandidate.id)
   })
+
+  test('filters candidates en cours et au vivier', async ({ client, assert }) => {
+    const { organization, user, job, candidate } = await fixtures()
+    const suffix = randomUUID()
+
+    const hired = await Candidate.create({
+      organizationId: organization.id,
+      email: `hired-${suffix}@example.test`,
+      firstName: 'Paul',
+      lastName: 'Mbarga',
+      city: 'Douala',
+    })
+    await Application.create({
+      jobId: job.id,
+      candidateId: hired.id,
+      status: 'hired',
+      appliedAt: DateTime.now(),
+    })
+    await TalentPoolEntry.create({
+      organizationId: organization.id,
+      candidateId: hired.id,
+      addedBy: user.id,
+      source: 'manual',
+      status: 'active',
+      legalBasis: 'consent',
+      consentAt: DateTime.now(),
+      retentionExpiresAt: DateTime.now().plus({ months: 24 }),
+    })
+
+    const active = await client
+      .get('/api/v1/dashboard/candidates?filter=active')
+      .loginAs(user)
+    active.assertStatus(200)
+    const activeBody = active.body() as { data: Array<{ id: string }> }
+    assert.deepEqual(
+      activeBody.data.map((row) => row.id),
+      [candidate.id]
+    )
+
+    const pool = await client.get('/api/v1/dashboard/candidates?filter=pool').loginAs(user)
+    pool.assertStatus(200)
+    const poolBody = pool.body() as { data: Array<{ id: string }> }
+    assert.deepEqual(
+      poolBody.data.map((row) => row.id),
+      [hired.id]
+    )
+
+    const all = await client.get('/api/v1/dashboard/candidates?filter=all').loginAs(user)
+    all.assertStatus(200)
+    const allBody = all.body() as { data: Array<{ id: string }> }
+    assert.lengthOf(allBody.data, 2)
+  })
 })

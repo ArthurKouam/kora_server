@@ -55,6 +55,7 @@ export default class TalentPoolController {
       country: payload.country ?? undefined,
       hasCv: payload.hasCv,
       includeArchived: payload.includeArchived,
+      status: payload.status,
     })
 
     return response.ok({
@@ -329,7 +330,7 @@ export default class TalentPoolController {
     const note = await this.scopedNote(organization.id, String(params.id), String(params.noteId))
     if (!note) return response.notFound({ error: 'Note not found' })
 
-    if (note.authorId !== user.id && !can(user.role, 'talent_pool.manage')) {
+    if (note.authorId !== user.id && !(await can(user, 'talent_pool.manage'))) {
       return response.forbidden({ error: 'Only the author can edit this note' })
     }
 
@@ -350,7 +351,7 @@ export default class TalentPoolController {
     const note = await this.scopedNote(organization.id, String(params.id), String(params.noteId))
     if (!note) return response.notFound({ error: 'Note not found' })
 
-    if (note.authorId !== user.id && !can(user.role, 'talent_pool.manage')) {
+    if (note.authorId !== user.id && !(await can(user, 'talent_pool.manage'))) {
       return response.forbidden({ error: 'Only the author can delete this note' })
     }
 

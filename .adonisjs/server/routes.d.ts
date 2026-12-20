@@ -18,6 +18,11 @@ export type ScannedRoutes = {
     'api_keys.index': { paramsTuple?: []; params?: {} }
     'api_keys.store': { paramsTuple?: []; params?: {} }
     'api_keys.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'organization_roles.index': { paramsTuple?: []; params?: {} }
+    'organization_roles.store': { paramsTuple?: []; params?: {} }
+    'organization_roles.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'organization_roles.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'audit_logs.index': { paramsTuple?: []; params?: {} }
     'billing.plans': { paramsTuple?: []; params?: {} }
     'billing_webhook': { paramsTuple?: []; params?: {} }
     'billing.subscription': { paramsTuple?: []; params?: {} }
@@ -86,6 +91,7 @@ export type ScannedRoutes = {
     'team_invitations.store': { paramsTuple?: []; params?: {} }
     'team_invitations.resend': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'team_invitations.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'team_invitations.update_member_role': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'candidates.index': { paramsTuple?: []; params?: {} }
     'candidates.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'candidate_documents.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -156,6 +162,8 @@ export type ScannedRoutes = {
     'auth.password_reset.show': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'profile.profile.show': { paramsTuple?: []; params?: {} }
     'api_keys.index': { paramsTuple?: []; params?: {} }
+    'organization_roles.index': { paramsTuple?: []; params?: {} }
+    'audit_logs.index': { paramsTuple?: []; params?: {} }
     'billing.plans': { paramsTuple?: []; params?: {} }
     'billing.subscription': { paramsTuple?: []; params?: {} }
     'billing.payments': { paramsTuple?: []; params?: {} }
@@ -221,6 +229,8 @@ export type ScannedRoutes = {
     'auth.password_reset.show': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'profile.profile.show': { paramsTuple?: []; params?: {} }
     'api_keys.index': { paramsTuple?: []; params?: {} }
+    'organization_roles.index': { paramsTuple?: []; params?: {} }
+    'audit_logs.index': { paramsTuple?: []; params?: {} }
     'billing.plans': { paramsTuple?: []; params?: {} }
     'billing.subscription': { paramsTuple?: []; params?: {} }
     'billing.payments': { paramsTuple?: []; params?: {} }
@@ -288,6 +298,7 @@ export type ScannedRoutes = {
     'auth.password_reset.update': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'profile.sessions.destroy': { paramsTuple?: []; params?: {} }
     'api_keys.store': { paramsTuple?: []; params?: {} }
+    'organization_roles.store': { paramsTuple?: []; params?: {} }
     'billing_webhook': { paramsTuple?: []; params?: {} }
     'billing.checkout': { paramsTuple?: []; params?: {} }
     'billing.confirm': { paramsTuple?: []; params?: {} }
@@ -341,11 +352,13 @@ export type ScannedRoutes = {
     'profile.profile.update': { paramsTuple?: []; params?: {} }
     'profile.profile.update_password': { paramsTuple?: []; params?: {} }
     'profile.profile.update_organization': { paramsTuple?: []; params?: {} }
+    'organization_roles.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'job_seeker_profile.update': { paramsTuple?: []; params?: {} }
     'job_seeker_profile.update_password': { paramsTuple?: []; params?: {} }
     'job_seeker_profile.update_experience': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'job_seeker_profile.update_education': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'job_seeker_profile.set_skills': { paramsTuple?: []; params?: {} }
+    'team_invitations.update_member_role': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'talent_pool.update_note': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'noteId': ParamValue} }
     'talent_pool.set_tags': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'applications.update_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -358,6 +371,7 @@ export type ScannedRoutes = {
   }
   DELETE: {
     'api_keys.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'organization_roles.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'job_seeker_profile.destroy': { paramsTuple?: []; params?: {} }
     'job_seeker_profile.destroy_experience': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'job_seeker_profile.destroy_education': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

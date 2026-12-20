@@ -161,6 +161,37 @@ export class ApplicationSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class AuditLogSchema extends BaseModel {
+  static $columns = ['action', 'actorEmail', 'actorName', 'actorUserId', 'createdAt', 'description', 'id', 'ipAddress', 'metadata', 'organizationId', 'resourceId', 'resourceType', 'userAgent'] as const
+  $columns = AuditLogSchema.$columns
+  @column()
+  declare action: string
+  @column()
+  declare actorEmail: string | null
+  @column()
+  declare actorName: string | null
+  @column()
+  declare actorUserId: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare ipAddress: string | null
+  @column()
+  declare metadata: any | null
+  @column()
+  declare organizationId: string
+  @column()
+  declare resourceId: string | null
+  @column()
+  declare resourceType: string | null
+  @column()
+  declare userAgent: string | null
+}
+
 export class AuthAccessTokenSchema extends BaseModel {
   static $columns = ['abilities', 'createdAt', 'expiresAt', 'hash', 'id', 'lastUsedAt', 'name', 'tokenableId', 'type', 'updatedAt'] as const
   $columns = AuthAccessTokenSchema.$columns
@@ -911,6 +942,27 @@ export class NotificationSchema extends BaseModel {
   declare updatedAt: DateTime | null
   @column()
   declare userId: string
+}
+
+export class OrganizationRoleSchema extends BaseModel {
+  static $columns = ['createdAt', 'createdByUserId', 'description', 'id', 'name', 'organizationId', 'permissions', 'updatedAt'] as const
+  $columns = OrganizationRoleSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdByUserId: string | null
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare name: string
+  @column()
+  declare organizationId: string
+  @column()
+  declare permissions: any
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
 }
 
 export class OrganizationSchema extends BaseModel {

@@ -13,19 +13,19 @@ export default class InterviewPolicy extends BasePolicy {
   /**
    * Mise à jour complète (statut + notes) : rôles pipeline.
    */
-  update(user: User, _interview: Interview) {
-    return can(user.role, 'interviews.update')
+  async update(user: User, _interview: Interview) {
+    return can(user, 'interviews.update')
   }
 
   /**
    * Feedback (notes) : tout rôle avec `interviews.feedback`, mais
    * l'interviewer doit être assigné à l'entretien concerné.
    */
-  updateFeedback(user: User, interview: Interview) {
-    if (!can(user.role, 'interviews.feedback')) return false
+  async updateFeedback(user: User, interview: Interview) {
+    if (!(await can(user, 'interviews.feedback'))) return false
 
     // Les autres rôles ont interviews.update : accès complet
-    if (can(user.role, 'interviews.update')) return true
+    if (await can(user, 'interviews.update')) return true
 
     // Interviewer : uniquement ses entretiens assignés
     return interview.assignedTo === user.id

@@ -67,6 +67,7 @@ export const talentPoolIndexValidator = vine.create({
   country: vine.string().trim().maxLength(120).nullable().optional(),
   hasCv: vine.boolean().optional(),
   includeArchived: vine.boolean().optional(),
+  status: vine.enum(['active', 'archived']).optional(),
 })
 
 /** Normalise un filtre en tableau de valeurs autorisées (cf. parseCsvFilter). */

@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import { PERMISSIONS } from '#services/authorization'
 
 const currentPassword = () => vine.string()
 
@@ -29,4 +30,17 @@ export const updateOrganizationValidator = vine.create({
   address: vine.string().trim().maxLength(255).nullable().optional(),
   city: vine.string().trim().maxLength(100).nullable().optional(),
   country: vine.string().trim().maxLength(100).nullable().optional(),
+})
+
+export const organizationRoleValidator = vine.create({
+  name: vine.string().trim().minLength(2).maxLength(80),
+  description: vine.string().trim().maxLength(255).nullable().optional(),
+  permissions: vine.array(vine.enum(PERMISSIONS)).minLength(1).maxLength(PERMISSIONS.length),
+})
+
+export const auditLogIndexValidator = vine.create({
+  page: vine.number().min(1).optional(),
+  limit: vine.number().min(1).max(100).optional(),
+  search: vine.string().trim().maxLength(120).nullable().optional(),
+  action: vine.string().trim().maxLength(80).nullable().optional(),
 })

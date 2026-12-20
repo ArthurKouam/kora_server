@@ -1,4 +1,6 @@
 import Organization from '#models/organization'
+import AuditLogService from '#services/audit_log_service'
+import { effectivePermissions } from '#services/authorization'
 import UserTransformer from '#transformers/user_transformer'
 import {
   updateOrganizationValidator,
@@ -11,9 +13,11 @@ export default class ProfileController {
   async show({ auth, serialize }: HttpContext) {
     const user = auth.use('web').getUserOrFail()
     await user.load('organization')
+    const permissions = await effectivePermissions(user)
 
     return serialize({
       user: UserTransformer.transform(user),
+      permissions,
       organization: user.organization,
     })
   }
@@ -49,6 +53,18 @@ export default class ProfileController {
     user.password = payload.password
     await user.save()
 
+    if (user.organizationId) {
+      await AuditLogService.record({
+        organizationId: user.organizationId,
+        actor: user,
+        action: 'account.password_changed',
+        resourceType: 'user',
+        resourceId: user.id,
+        description: 'Mot de passe modifié',
+        request,
+      })
+    }
+
     return response.ok({ message: 'Mot de passe mis à jour.' })
   }
 
@@ -68,6 +84,17 @@ export default class ProfileController {
 
     organization.merge(payload as never)
     await organization.save()
+
+    await AuditLogService.record({
+      organizationId: organization.id,
+      actor: user,
+      action: 'organization.updated',
+      resourceType: 'organization',
+      resourceId: organization.id,
+      description: `Paramètres de l’organisation « ${organization.name} » mis à jour`,
+      metadata: { fields: Object.keys(payload) },
+      request,
+    })
 
     return response.ok(organization)
   }

@@ -64,12 +64,12 @@ export default class EvaluationsController {
       if (!interview) return response.notFound({ error: 'Interview not found' })
 
       // Un interviewer ne note que l'entretien qui lui est assigné.
-      if (can(user.role, 'interviews.update')) {
+      if (await can(user, 'interviews.update')) {
         await bouncer.with(InterviewPolicy).authorize('update', interview)
       } else {
         await bouncer.with(InterviewPolicy).authorize('updateFeedback', interview)
       }
-    } else if (!can(user.role, 'applications.evaluate')) {
+    } else if (!(await can(user, 'applications.evaluate'))) {
       return response.forbidden({ error: 'Insufficient permissions' })
     }
 
@@ -144,7 +144,7 @@ export default class EvaluationsController {
     if (!evaluation) return response.notFound({ error: 'Evaluation not found' })
 
     const isAuthor = evaluation.evaluatorId === user.id
-    if (!isAuthor && !can(user.role, 'applications.evaluate')) {
+    if (!isAuthor && !(await can(user, 'applications.evaluate'))) {
       return response.forbidden({ error: 'Insufficient permissions' })
     }
 

@@ -11,6 +11,7 @@ import {
 } from '#validators/interview'
 import type { HttpContext } from '@adonisjs/core/http'
 import InterviewPolicy from '#policies/interview_policy'
+import AuditLogService from '#services/audit_log_service'
 import { can } from '#services/authorization'
 import { DateTime } from 'luxon'
 
@@ -174,6 +175,22 @@ export default class InterviewsController {
       await this.notifyAssignee(interview, assignee)
     }
 
+    await AuditLogService.record({
+      organizationId: user.organizationId,
+      actor: user,
+      action: 'interview.scheduled',
+      resourceType: 'interview',
+      resourceId: interview.id,
+      description: `Entretien planifié pour la candidature ${application.id}`,
+      metadata: {
+        applicationId: application.id,
+        assignedTo: interview.assignedTo,
+        scheduledAt: interview.scheduledAt?.toISO() ?? null,
+        type: interview.type,
+      },
+      request,
+    })
+
     return response.created({ ...interview.serialize(), confirmToken })
   }
 
@@ -254,7 +271,7 @@ export default class InterviewsController {
     // un interviewer ne peut intervenir que sur ses entretiens assignés,
     // et uniquement pour y déposer son feedback (notes).
     let notesOnly = false
-    if (can(user.role, 'interviews.update')) {
+    if (await can(user, 'interviews.update')) {
       await bouncer.with(InterviewPolicy).authorize('update', interview)
     } else {
       await bouncer.with(InterviewPolicy).authorize('updateFeedback', interview)
@@ -283,6 +300,7 @@ export default class InterviewsController {
     }
 
     const previousAssignedTo = interview.assignedTo
+    const previousStatus = interview.status
     let nextAssignee: User | null = null
 
     if (payload.notes !== undefined) interview.notes = payload.notes
@@ -311,6 +329,26 @@ export default class InterviewsController {
 
     if (nextAssignee && nextAssignee.id !== previousAssignedTo) {
       await this.notifyAssignee(interview, nextAssignee)
+    }
+
+    if (!notesOnly) {
+      await AuditLogService.record({
+        organizationId,
+        actor: user,
+        action: 'interview.updated',
+        resourceType: 'interview',
+        resourceId: interview.id,
+        description:
+          previousStatus !== interview.status
+            ? `Entretien : statut ${previousStatus} → ${interview.status}`
+            : 'Entretien modifié',
+        metadata: {
+          status: interview.status,
+          assignedTo: interview.assignedTo,
+          fields: Object.keys(payload),
+        },
+        request,
+      })
     }
 
     return response.ok(interview)

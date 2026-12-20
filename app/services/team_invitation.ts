@@ -16,7 +16,7 @@ export const TEAM_INVITATION_ROLES = [
   'interviewer',
 ] as const
 
-export type TeamInvitationRole = (typeof TEAM_INVITATION_ROLES)[number]
+export type TeamInvitationRole = string
 
 type SqlError = Error & { code?: string }
 

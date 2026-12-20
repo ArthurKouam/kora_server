@@ -4,6 +4,9 @@ import Job from '#models/job'
 import TalentPoolEntry from '#models/talent_pool_entry'
 import { candidateIndexValidator } from '#validators/candidate'
 
+/** Une candidature dans l'un de ces statuts n'est plus « en cours ». */
+const TERMINAL_APPLICATION_STATUSES = ['hired', 'rejected', 'withdrawn']
+
 export default class CandidatesController {
   /**
    * GET /candidates
@@ -44,7 +47,21 @@ export default class CandidatesController {
           .whereILike('first_name', `%${search}%`)
           .orWhereILike('last_name', `%${search}%`)
           .orWhereILike('email', `%${search}%`)
+          .orWhereILike('phone', `%${search}%`)
       })
+    }
+
+    // Onglets de l'annuaire. `all` (ou l'absence de filtre) ne restreint rien.
+    if (payload.filter === 'active') {
+      query.whereHas('applications', (applicationsQuery) =>
+        applicationsQuery.whereNotIn('status', TERMINAL_APPLICATION_STATUSES)
+      )
+    }
+
+    if (payload.filter === 'pool') {
+      query.whereHas('talentPoolEntries', (entriesQuery) =>
+        entriesQuery.where('organization_id', organizationId).where('status', 'active')
+      )
     }
 
     if (jobId) {

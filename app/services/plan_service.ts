@@ -19,6 +19,14 @@ import Plan from '#models/plan'
  * ─────────────────────────────────────────────────────────────────────
  */
 
+/** Exportée pour typage côté contrôleur (réponse 409 du checkout). */
+export interface PlanUsageConflict {
+  message: string
+  usage: { activeJobs: number; members: number }
+  limits: { maxActiveJobs: number | null; maxMembers: number | null }
+  exceeded: Array<'jobs' | 'members'>
+}
+
 /** Formule choisie au paiement. L'annuelle offre 2 mois sur 12. */
 export type BillingPeriod = 'monthly' | 'yearly'
 
@@ -130,6 +138,45 @@ export default class PlanService {
   }
 
   /**
+   * L'organisation tient-elle dans les limites d'un forfait cible ?
+   *
+   * Utilisé avant de laisser quelqu'un payer un forfait inférieur (ou après
+   * expiration d'un forfait supérieur) : si l'usage dépasse déjà les quotas
+   * de la cible, on refuse le passage et on demande de réduire d'abord.
+   * Retourne `null` si l'organisation rentre dans les limites.
+   */
+  static async checkPlanUsage(
+    organization: Organization,
+    plan: Plan
+  ): Promise<PlanUsageConflict | null> {
+    const [activeJobs, members] = await Promise.all([
+      this.countActiveJobs(organization.id),
+      this.countMembers(organization.id),
+    ])
+
+    const exceeded: Array<'jobs' | 'members'> = []
+    if (plan.maxActiveJobs !== null && activeJobs > plan.maxActiveJobs) exceeded.push('jobs')
+    if (plan.maxMembers !== null && members > plan.maxMembers) exceeded.push('members')
+
+    if (exceeded.length === 0) return null
+
+    const parts: string[] = []
+    if (exceeded.includes('jobs')) {
+      parts.push(`${activeJobs} offres actives (limite ${plan.maxActiveJobs})`)
+    }
+    if (exceeded.includes('members')) {
+      parts.push(`${members} membres (limite ${plan.maxMembers})`)
+    }
+
+    return {
+      message: `Impossible de passer au forfait ${plan.name} : votre organisation compte ${parts.join(' et ')}. Réduisez votre utilisation (clôturez ou archivez des offres, retirez des membres) pour respecter les limites de ce forfait.`,
+      usage: { activeJobs, members },
+      limits: { maxActiveJobs: plan.maxActiveJobs, maxMembers: plan.maxMembers },
+      exceeded,
+    }
+  }
+
+  /**
    * Active le plan après un paiement confirmé.
    * On prolonge depuis l'échéance si l'organisation est encore active
    * (renouvellement anticipé), sinon on part de maintenant.
@@ -182,6 +229,8 @@ export default class PlanService {
         talentPool: this.planHasFeature(plan, 'talentPool'),
         api: this.planHasFeature(plan, 'api'),
         cvParsing: this.planHasFeature(plan, 'cvParsing'),
+        permissions: this.planHasFeature(plan, 'permissions'),
+        audit: this.planHasFeature(plan, 'audit'),
       },
     }
   }

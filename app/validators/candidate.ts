@@ -15,4 +15,11 @@ export const candidateIndexValidator = vine.create({
   city: vine.string().trim().maxLength(120).nullable().optional(),
   country: vine.string().trim().maxLength(120).nullable().optional(),
   sort: vine.enum(['last_activity_desc', 'last_activity_asc', 'name_asc']).optional(),
+  /**
+   * Onglets de l'annuaire :
+   * - `active` : au moins une candidature encore dans le pipeline ;
+   * - `pool` : présent dans le vivier (entrée non archivée) ;
+   * - `all` : tout l'annuaire.
+   */
+  filter: vine.enum(['all', 'active', 'pool']).optional(),
 })

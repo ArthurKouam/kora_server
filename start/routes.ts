@@ -98,6 +98,39 @@ router
       ])
 
     /**
+     * Rôles personnalisés (forfait Pro+) et journal d'audit.
+     *
+     * Le verrou de forfait reste distinct de `settings.org` : un administrateur
+     * sans la capacité voit un 402 explicite plutôt qu'un écran vide.
+     */
+    router
+      .group(() => {
+        router.get('roles', [controllers.OrganizationRoles, 'index'])
+        router.post('roles', [controllers.OrganizationRoles, 'store'])
+        router.put('roles/:id', [controllers.OrganizationRoles, 'update'])
+        router.delete('roles/:id', [controllers.OrganizationRoles, 'destroy'])
+      })
+      .prefix('settings')
+      .use([
+        middleware.auth(),
+        middleware.requireOrganization(),
+        middleware.planFeature({ feature: 'permissions', label: 'rôles personnalisés' }),
+        middleware.permission({ permission: ['settings.org'] }),
+      ])
+
+    router
+      .group(() => {
+        router.get('audit-logs', [controllers.AuditLogs, 'index'])
+      })
+      .prefix('settings')
+      .use([
+        middleware.auth(),
+        middleware.requireOrganization(),
+        middleware.planFeature({ feature: 'audit', label: "journal d'audit" }),
+        middleware.permission({ permission: ['settings.org'] }),
+      ])
+
+    /**
      * Facturation — plans, abonnement, paiement Mobile Money.
      *
      * `/plans` est public : la page tarifs doit s'afficher sans compte.
@@ -288,6 +321,9 @@ router
               .use(middleware.permission({ permission: ['team.invite'] }))
             router
               .post('invitations/:id/cancel', [controllers.TeamInvitations, 'cancel'])
+              .use(middleware.permission({ permission: ['team.invite'] }))
+            router
+              .put('members/:id/role', [controllers.TeamInvitations, 'updateMemberRole'])
               .use(middleware.permission({ permission: ['team.invite'] }))
           })
           .prefix('team')
