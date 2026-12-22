@@ -37,8 +37,17 @@ import {
 } from '#start/limiter'
 import router from '@adonisjs/core/services/router'
 import { controllers } from '#generated/controllers'
+import { healthChecks } from '#start/health'
 
 const InformationRequestsController = () => import('#controllers/information_requests_controller')
+
+/**
+ * Sonde Tenkai / load balancer : 200 si l'app et PostgreSQL répondent, 503 sinon.
+ */
+router.get('/health', async ({ response }) => {
+  const report = await healthChecks.run()
+  return report.isHealthy ? response.ok(report) : response.serviceUnavailable(report)
+})
 
 router
   .group(() => {
