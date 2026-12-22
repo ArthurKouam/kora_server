@@ -5,7 +5,10 @@
 # Étapes :
 #   1. deps    — dépendances complètes via bun (bun.lock fait foi)
 #   2. build   — compilation TypeScript (`node ace build`) + dépendances de prod
-#   3. runtime — image minimale qui ne contient que le build et ses dépendances
+#   3. runtime — image minimale Node qui ne contient que le build et ses dépendances
+#
+# Bun sert à l'installation et au build (comme npm dans le guide Tenkai) ;
+# le serveur tourne ensuite avec Node, comme le recommande AdonisJS.
 
 ARG NODE_VERSION=24
 ARG BUN_VERSION=1.4.3
@@ -41,7 +44,8 @@ COPY . .
 RUN bun run build
 
 # Dépendances de production uniquement, installées dans build/ : l'image
-# finale n'embarque ni TypeScript, ni ESLint, ni les outils de test.
+# finale n'embarque pas ESLint, Prettier ni hot-hook (Bun réinstalle
+# toutefois certaines peer dependencies du build).
 COPY bun.lock build/bun.lock
 RUN cd build && bun install --production --frozen-lockfile
 
@@ -52,7 +56,11 @@ FROM node:${NODE_VERSION}-bookworm-slim AS runtime
 
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
-    PORT=3333
+    PORT=8080 \
+    LOG_LEVEL=info \
+    SESSION_DRIVER=cookie \
+    DB_CONNECTION=postgres \
+    TZ=UTC
 
 WORKDIR /app
 
@@ -70,7 +78,7 @@ RUN mkdir -p storage tmp \
 
 USER node
 
-EXPOSE 3333
+EXPOSE 8080
 
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["node", "bin/server.js"]

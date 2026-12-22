@@ -1,7 +1,8 @@
 # Docker — API KoraHire
 
 L'API tourne sur un VPS : elle est publiée sous forme d'image Docker. Le front
-(Nuxt sur Cloudflare) n'est pas concerné.
+(Nuxt sur Cloudflare) n'est pas concerné. Pour un déploiement sur Tenkai.cloud,
+voir [`TENKAI.md`](./TENKAI.md).
 
 ## Publication automatique
 
@@ -54,12 +55,12 @@ docker run -d \
   --name korahire-api \
   --restart unless-stopped \
   --env-file /opt/korahire/api.env \
-  -p 3333:3333 \
+  -p 8080:8080 \
   -v korahire_storage:/app/storage \
   ghcr.io/<owner>/kora_server:latest
 ```
 
-- `HOST=0.0.0.0` et `PORT=3333` sont déjà les valeurs par défaut de l'image.
+- `HOST=0.0.0.0` et `PORT=8080` sont déjà les valeurs par défaut de l'image.
 - Le conteneur tourne avec l'utilisateur non-root `node` ; `tini` sert de PID 1
   pour que `docker stop` envoie bien `SIGTERM` à Node.
 - Variables minimales dans `api.env` : `APP_KEY`, `APP_URL`, `FRONTEND_URL`,
@@ -96,10 +97,8 @@ même configuration, en remplaçant la commande par le worker de queue :
 docker run -d --name korahire-worker --restart unless-stopped \
   --env-file /opt/korahire/api.env \
   ghcr.io/<owner>/kora_server:latest \
-  node ace.js queue:work
+  node ace queue:work --queue=emails,maintenance
 ```
-
-(Vérifier le nom exact de la commande avec `node ace.js list queue`.)
 
 ## Mise à jour et retour arrière
 
@@ -117,7 +116,8 @@ docker pull ghcr.io/<owner>/kora_server:sha-abc1234
 
 ```bash
 docker build -t korahire-api:local .
-docker run --rm -p 3333:3333 --env-file .env korahire-api:local
+docker run --rm -p 8080:8080 -e HOST=0.0.0.0 -e PORT=8080 \
+  --env-file .env korahire-api:local
 ```
 
 Le `.dockerignore` exclut `node_modules`, `build`, `.env`, `storage` et `tmp`.
