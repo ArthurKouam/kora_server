@@ -1,5 +1,5 @@
 /**
- * Génération de CSV — RFC 4180.
+ * Génération de CSV - RFC 4180.
  *
  * Le point qui casse tout si on l'ignore : un nom de candidat ou une lettre de
  * motivation contenant une virgule, un point-virgule, un guillemet ou un

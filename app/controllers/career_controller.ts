@@ -33,7 +33,7 @@ import type { FieldDefinition } from '#types/forms'
 import { DateTime } from 'luxon'
 
 /**
- * Contrôleur public des career pages — aucune authentification.
+ * Contrôleur public des career pages - aucune authentification.
  * N'expose que les offres publiées et la version PUBLIÉE du formulaire.
  *
  * Les routes d'offres sont scopingées par organisation : `jobs` n'a qu'une
@@ -62,7 +62,7 @@ export default class CareerController {
 
   /**
    * Offre publiée d'une organisation donnée. Null si elle n'existe pas, n'est pas
-   * publiée, ou appartient à une autre organisation — volontairement indistinguable
+   * publiée, ou appartient à une autre organisation - volontairement indistinguable
    * pour ne pas révéler l'existence d'une offre d'un autre tenant.
    */
   private async resolvePublishedJob(orgId: string, jobSlug: string): Promise<Job | null> {
@@ -250,7 +250,7 @@ export default class CareerController {
       return response.notFound({ error: 'Job not found' })
     }
 
-    // Version publiée uniquement — jamais un draft
+    // Version publiée uniquement - jamais un draft
     let formVersion = null
     if (job.activeFormVersionId) {
       formVersion = await job.related('activeFormVersion').query().first()
@@ -437,7 +437,7 @@ export default class CareerController {
 
     if (pending) {
       // Cas C : le payload précédent est écrasé. Ses documents deviennent
-      // inatteignables — on les supprime, sinon chaque resoumission du même email
+      // inatteignables - on les supprime, sinon chaque resoumission du même email
       // laisse une copie orpheline de chaque fichier sur le disque.
       await this.deleteDocumentsFromPayload(pending.payload, uploadedDocumentIds)
       pending.candidateId = candidate.id

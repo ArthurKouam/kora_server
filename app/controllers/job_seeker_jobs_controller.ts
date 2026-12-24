@@ -59,7 +59,7 @@ export default class JobSeekerJobsController {
     return (request.header('content-type') ?? '').includes('multipart/form-data')
   }
 
-  /** GET /job-seeker/jobs — toutes les offres publiées, toutes organisations. */
+  /** GET /job-seeker/jobs - toutes les offres publiées, toutes organisations. */
   async index({ request, response }: HttpContext) {
     const {
       page = 1,

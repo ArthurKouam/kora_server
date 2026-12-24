@@ -17,7 +17,7 @@ const MANAGEMENT = '/api/v1/settings/api-keys'
 
 /**
  * Organisation dotée d'un forfait, d'une offre, d'un candidat et d'une
- * candidature — le jeu minimal pour éprouver l'API externe de bout en bout.
+ * candidature - le jeu minimal pour éprouver l'API externe de bout en bout.
  */
 async function orgFixture(slug = 'enterprise') {
   const suffix = randomUUID()
@@ -71,7 +71,7 @@ async function orgFixture(slug = 'enterprise') {
   return { organization, plan, user, job, candidate, application }
 }
 
-test.group('Clés API — gestion', (group) => {
+test.group('Clés API - gestion', (group) => {
   group.each.setup(async () => {
     const rollback = await testUtils.db().withGlobalTransaction()
     await limiter.clear(['memory'])
@@ -184,7 +184,7 @@ test.group('Clés API — gestion', (group) => {
   })
 })
 
-test.group('API externe — authentification et isolation', (group) => {
+test.group('API externe - authentification et isolation', (group) => {
   group.each.setup(async () => {
     const rollback = await testUtils.db().withGlobalTransaction()
     await limiter.clear(['memory'])
@@ -293,7 +293,7 @@ test.group('API externe — authentification et isolation', (group) => {
   })
 })
 
-test.group('API externe — lecture des ressources', (group) => {
+test.group('API externe - lecture des ressources', (group) => {
   group.each.setup(async () => {
     const rollback = await testUtils.db().withGlobalTransaction()
     await limiter.clear(['memory'])

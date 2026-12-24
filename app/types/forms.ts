@@ -53,7 +53,7 @@ export interface FormDefinition {
 /** Réponses d'une candidature, clé = field id immuable */
 export type ApplicationAnswers = Record<string, unknown>
 
-/** Limites globales — appliquées côté serveur, pas seulement dans l'UI */
+/** Limites globales - appliquées côté serveur, pas seulement dans l'UI */
 export const FORM_LIMITS = {
   maxFields: 50,
   labelMaxLength: 200,

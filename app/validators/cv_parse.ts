@@ -2,7 +2,7 @@ import vine from '@vinejs/vine'
 
 const text = vine.string().trim().maxLength(120)
 
-/** Résultat révisé de relecture — envoyé sous `{ result }`. */
+/** Résultat révisé de relecture - envoyé sous `{ result }`. */
 export const cvParseApplyValidator = vine.create({
   result: vine.object({
     firstName: text.nullable().optional(),

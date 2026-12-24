@@ -39,7 +39,7 @@ async function createApplication(
   })
 }
 
-test.group('Postes — liste', (group) => {
+test.group('Postes - liste', (group) => {
   group.each.setup(() => testUtils.db().withGlobalTransaction())
 
   test('expose le pipeline par statut pour chaque poste', async ({ client, assert }) => {

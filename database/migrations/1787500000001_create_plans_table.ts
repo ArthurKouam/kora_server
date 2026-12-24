@@ -4,7 +4,7 @@ import { BaseSchema } from '@adonisjs/lucid/schema'
  * Les plans sont des données, pas du code : un commercial doit pouvoir les
  * modifier sans redéploiement. Les quotas restent en colonnes (ils sont lus à
  * chaque création de poste ou d'invitation), les capacités incidentelles en
- * jsonb — beaucoup sont encore « à définir » et le resteront un moment.
+ * jsonb - beaucoup sont encore « à définir » et le resteront un moment.
  */
 export default class extends BaseSchema {
   protected tableName = 'plans'

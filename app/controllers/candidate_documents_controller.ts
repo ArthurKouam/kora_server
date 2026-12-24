@@ -61,7 +61,7 @@ export default class CandidateDocumentsController {
       .firstOrFail()
   }
 
-  /** POST /dashboard/candidates/:id/documents — téléverse un CV d'un candidat existant. */
+  /** POST /dashboard/candidates/:id/documents - téléverse un CV d'un candidat existant. */
   async store({ auth, params, request, response }: HttpContext) {
     const user = auth.use('web').getUserOrFail()
     const organization = await this.requireOrganization(user)
@@ -110,7 +110,7 @@ export default class CandidateDocumentsController {
     })
   }
 
-  /** GET /dashboard/candidates/:id/documents/:documentId/parse — statut de l'analyse. */
+  /** GET /dashboard/candidates/:id/documents/:documentId/parse - statut de l'analyse. */
   async getParse({ auth, params, response }: HttpContext) {
     const user = auth.use('web').getUserOrFail()
     const organization = await this.requireOrganization(user)
@@ -130,7 +130,7 @@ export default class CandidateDocumentsController {
     })
   }
 
-  /** POST /dashboard/candidates/:id/documents/:documentId/parse — (re)déclenche l'analyse. */
+  /** POST /dashboard/candidates/:id/documents/:documentId/parse - (re)déclenche l'analyse. */
   async parse({ auth, params, response }: HttpContext) {
     const user = auth.use('web').getUserOrFail()
     const organization = await this.requireOrganization(user)
@@ -151,7 +151,7 @@ export default class CandidateDocumentsController {
     return response.accepted(body)
   }
 
-  /** POST /dashboard/candidates/:id/documents/:documentId/parse/apply — applique un résultat revisité. */
+  /** POST /dashboard/candidates/:id/documents/:documentId/parse/apply - applique un résultat revisité. */
   async applyParsedData({ auth, params, request, response }: HttpContext) {
     const user = auth.use('web').getUserOrFail()
     const organization = await this.requireOrganization(user)

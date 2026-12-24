@@ -2,7 +2,7 @@ import OrganizationRole from '#models/organization_role'
 
 /**
  * ─────────────────────────────────────────────────────────────────────
- * RBAC — Source de vérité unique des permissions par rôle.
+ * RBAC - Source de vérité unique des permissions par rôle.
  *
  * - Les rôles prédéfinis vivent dans `ROLE_PERMISSIONS`.
  * - Les rôles personnalisés (forfait Pro+) vivent dans `organization_roles`

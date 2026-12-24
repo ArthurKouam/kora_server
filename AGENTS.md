@@ -1,4 +1,4 @@
-# AGENTS.md — KoraHire Backend
+# AGENTS.md - KoraHire Backend
 
 ## Projet
 
@@ -37,7 +37,7 @@ node ace migration:rollback
 
 Vérifier `package.json` avant de supposer qu’un autre script existe.
 
-## Serveur distant — notifications
+## Serveur distant - notifications
 
 Voir [`TELEGRAM.md`](./TELEGRAM.md). Ces conventions ne s’appliquent que lorsque le travail se fait sur un serveur distant, pas en local.
 

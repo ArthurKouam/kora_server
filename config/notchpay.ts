@@ -1,14 +1,14 @@
 import env from '#start/env'
 
 /**
- * Client HTTP NotchPay — Mobile Money (MTN MoMo, Orange Money).
+ * Client HTTP NotchPay - Mobile Money (MTN MoMo, Orange Money).
  *
  * Implémentation directe en `fetch` : il n'existe pas de SDK AdonisJS et le
  * wrapper officiel est en PHP/Python.
  *
  * Choix d'authentification : `POST /payments` et `GET /payments/{reference}`
  * acceptent la clé **publique** dans l'en-tête `Authorization` (cf. référence
- * API). La clé privée n'est donc pas utilisée ici — elle reste dans l'env
+ * API). La clé privée n'est donc pas utilisée ici - elle reste dans l'env
  * sans être exposée. La clé de hachage sert à vérifier la signature des
  * webhooks entrants, voir `NotchPayService.verifyWebhookSignature`.
  */

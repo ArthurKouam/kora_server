@@ -20,7 +20,7 @@ import {
 export const CV_PARSE_MAX_ATTEMPTS = 4
 
 /**
- * Analyse d'un CV — pipeline : hash du fichier → relecture → écran de
+ * Analyse d'un CV - pipeline : hash du fichier → relecture → écran de
  * confirmation → préfill de la fiche candidat.
  *
  * Le hash SHA-256 (`document_hash`) est une clé content-addressed : une
@@ -97,7 +97,7 @@ export default class CvParseService {
     const bytes = await drive.use().getBytes(document.filePath)
     const hash = hashFile(bytes)
 
-    // Création/relecture de la ligne par hash — unique en base : si deux
+    // Création/relecture de la ligne par hash - unique en base : si deux
     // jobs passent en même temps, l'un attend l'autre et voit son résultat.
     let parse = await CvParse.findBy('document_hash', hash)
     if (!parse) {

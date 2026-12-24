@@ -56,7 +56,7 @@ router
         router.post('signup', [controllers.NewAccount, 'store']).use([signupThrottle])
         router.post('login', [controllers.Sessions, 'login']).use([loginThrottle])
 
-        // Mot de passe oublié — public, l'utilisateur ayant perdu ses accès.
+        // Mot de passe oublié - public, l'utilisateur ayant perdu ses accès.
         router
           .post('forgot-password', [controllers.PasswordReset, 'forgot'])
           .use([forgotPasswordThrottle])
@@ -85,7 +85,7 @@ router
       .use(middleware.auth())
 
     /**
-     * Clés d'API — capacité Enterprise.
+     * Clés d'API - capacité Enterprise.
      *
      * Le verrou de forfait passe avant le RBAC (comme pour le vivier) : inutile
      * de laisser deviner une fonctionnalité absente du forfait. La création et
@@ -140,7 +140,7 @@ router
       ])
 
     /**
-     * Facturation — plans, abonnement, paiement Mobile Money.
+     * Facturation - plans, abonnement, paiement Mobile Money.
      *
      * `/plans` est public : la page tarifs doit s'afficher sans compte.
      * Le webhook est hors du groupe authentifié (la confiance vient de la
@@ -341,7 +341,7 @@ router
         router.get('candidates/:id', [controllers.Candidates, 'show'])
 
         /**
-         * Analyse des CV — capacité Enterprise (`plans.features.cvParsing`).
+         * Analyse des CV - capacité Enterprise (`plans.features.cvParsing`).
          * Upload → extraction → relecture humaine → préfill de la fiche.
          */
         router
@@ -358,7 +358,7 @@ router
           ])
 
         /**
-         * Vivier de talents — capacité payante réservée aux forfaits ≥ 20 000 XAF.
+         * Vivier de talents - capacité payante réservée aux forfaits ≥ 20 000 XAF.
          *
          * Le verrou de forfait (`planFeature`) passe avant le RBAC : inutile de
          * découvrir l'existence d'une fonctionnalité qu'on ne peut pas avoir.

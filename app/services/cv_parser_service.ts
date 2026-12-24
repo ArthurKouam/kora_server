@@ -7,7 +7,7 @@ import env from '#start/env'
  * Extraction de texte d'un CV depuis le fichier stocké.
  *
  * Supports : PDF (couche texte), DOCX. Return null quand il n'y a pas de
- * texte extraisable (scanné, format exotique) — l'analyse répond
+ * texte extraisable (scanné, format exotique) - l'analyse répond
  * « non supporté » sans appel provider.
  */
 export async function extractCvText(
@@ -29,7 +29,7 @@ export async function extractCvText(
   return null
 }
 
-/** SHA-256 hex du contenu du fichier — clé pour l'analyse en base. */
+/** SHA-256 hex du contenu du fichier - clé pour l'analyse en base. */
 export function hashFile(bytes: Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex')
 }
@@ -54,7 +54,7 @@ export interface CvEducationDto {
   endDate: string | null
 }
 
-/** Résultat d'une extraction d'un CV — utilisé comme décallage UI/préfill. */
+/** Résultat d'une extraction d'un CV - utilisé comme décallage UI/préfill. */
 export interface CvParseResult {
   firstName: string | null
   lastName: string | null
@@ -258,7 +258,7 @@ Règles :
 - dates : "YYYY-MM" ou "YYYY" ; null si inconnu ou incertain.
 - valeurs présentes mais vides → null ; listes vides → [].
 - N'invente rien : NULL partout où le texte ne fournit pas l'information.
-- Le CV peut être partiel — ce qui est manquant, c'est null.
+- Le CV peut être partiel : ce qui est manquant, c'est null.
 `
 
 export interface CvParsedResult {

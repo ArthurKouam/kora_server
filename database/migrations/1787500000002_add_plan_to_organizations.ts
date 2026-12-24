@@ -4,7 +4,7 @@ import { BaseSchema } from '@adonisjs/lucid/schema'
  * Plan courant de l'organisation. Pas de table `subscriptions` : l'historisation
  * des changements de plan est volontairement hors périmètre pour l'instant.
  * `payments` garde l'historique de facturation, qui est une obligation
- * comptable — ce n'est pas la même chose.
+ * comptable - ce n'est pas la même chose.
  */
 export default class extends BaseSchema {
   protected tableName = 'organizations'

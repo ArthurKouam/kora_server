@@ -1,4 +1,4 @@
-# Docker — API KoraHire
+# Docker - API KoraHire
 
 L'API tourne sur un VPS : elle est publiée sous forme d'image Docker. Le front
 (Nuxt sur Cloudflare) n'est pas concerné. Pour un déploiement sur Tenkai.cloud,

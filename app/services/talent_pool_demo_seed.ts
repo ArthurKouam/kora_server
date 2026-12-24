@@ -162,7 +162,7 @@ export async function seedTalentPoolDemo(options: { reset?: boolean } = {}): Pro
   const existing = await Organization.query().where('slug', SLUG).first()
 
   if (existing && !options.reset) {
-    return { message: 'Organisation de démo déjà présente — rien à faire.' }
+    return { message: 'Organisation de démo déjà présente, rien à faire.' }
   }
 
   if (existing) {

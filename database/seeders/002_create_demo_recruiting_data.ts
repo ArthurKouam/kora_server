@@ -490,4 +490,4 @@ export default class CreateDemoRecruitingDataSeeder extends BaseSeeder {
   }
 }
 
-// imports placés après pour lisibilité — ESM hoiste les modules
+// imports placés après pour lisibilité - ESM hoiste les modules

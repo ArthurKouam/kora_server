@@ -65,7 +65,7 @@ async function jobWithForm(
   return { job, version }
 }
 
-test.group('Job forms — duplication', (group) => {
+test.group('Job forms - duplication', (group) => {
   group.each.setup(async () => {
     const rollback = await testUtils.db().withGlobalTransaction()
     await limiter.clear(['memory'])

@@ -33,7 +33,7 @@ export default class JobSeekerProfileController {
     return jobSeeker
   }
 
-  /** GET /job-seeker/profile — profil maître complet. */
+  /** GET /job-seeker/profile - profil maître complet. */
   async show({ auth, serialize }: HttpContext) {
     const jobSeeker = auth.use(GUARD).getUserOrFail()
     await this.loadFullProfile(jobSeeker)
@@ -241,13 +241,13 @@ export default class JobSeekerProfileController {
 
   // ── Compétences ──────────────────────────────────────────────────────
 
-  /** GET /job-seeker/skills/catalog — référentiel global. */
+  /** GET /job-seeker/skills/catalog - référentiel global. */
   async skillsCatalog({ response }: HttpContext) {
     const skills = await Skill.query().orderBy('name', 'asc')
     return response.ok({ data: skills.map((skill) => skill.serialize()) })
   }
 
-  /** PUT /job-seeker/skills — remplace la liste complète. */
+  /** PUT /job-seeker/skills - remplace la liste complète. */
   async setSkills({ auth, request, response }: HttpContext) {
     const jobSeeker = auth.use(GUARD).getUserOrFail()
     const payload = await request.validateUsing(jobSeekerSkillsValidator)

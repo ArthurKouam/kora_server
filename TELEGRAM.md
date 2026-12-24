@@ -1,4 +1,4 @@
-# TELEGRAM.md — Notifications Telegram (travail sur serveur distant)
+# TELEGRAM.md - Notifications Telegram (travail sur serveur distant)
 
 > **Condition d’application** : ces conventions ne s’appliquent **que** lorsque
 > l’agent travaille sur un serveur distant (session SSH, box distante, machine
@@ -23,7 +23,7 @@ export PATH="$HOME/.local/bin:$PATH"
 
 Implémentation : `~/.local/bin/tg-notify.py` (Python stdlib uniquement, aucune
 dépendance). La configuration (token, chat id) est lue dans
-`~/.config/opencode-telegram-bot/.env` — variables `TELEGRAM_BOT_TOKEN` et
+`~/.config/opencode-telegram-bot/.env` - variables `TELEGRAM_BOT_TOKEN` et
 `TELEGRAM_ALLOWED_USER_ID`.
 
 Ne jamais modifier ce `.env` ni le token sans demande explicite.
@@ -81,7 +81,7 @@ vérification passe par une capture envoyée sur Telegram. Enregistrer dans
 ```bash
 mkdir -p /tmp/opencode
 # capturer avec le script headless du serveur, puis :
-tg-notify -i /tmp/opencode/page.png "Page /candidates — rendu vérifié"
+tg-notify -i /tmp/opencode/page.png "Page /candidates - rendu vérifié"
 ```
 
 ## Règles
@@ -94,7 +94,7 @@ tg-notify -i /tmp/opencode/page.png "Page /candidates — rendu vérifié"
 - **Tout rapport part en document.** Analyse, plan d’implémentation, benchmark,
   compte rendu de tests : ce sont des fichiers `.md`, envoyés via `-d`. Ne pas
   découper un rapport en plusieurs messages pour contourner la limite de
-  4096 caractères — c’est la fonction du document.
+  4096 caractères - c’est la fonction du document.
 - **Une recommandation chiffrée n’est jamais livrée en prose seulement.** Elle
   part en `.md`, avec les sources et les réserves de fiabilité.
 - **Ne jamais envoyer de secrets.** Tokens, cookies, clés `.env`, mots de passe

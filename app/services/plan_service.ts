@@ -5,7 +5,7 @@ import Plan from '#models/plan'
 
 /**
  * ─────────────────────────────────────────────────────────────────────
- * Plans et quotas — source de vérité unique.
+ * Plans et quotas - source de vérité unique.
  *
  * Règles :
  * - aucun contrôleur ne doit contenir de `if (plan.maxActiveJobs > ...)`.
@@ -38,7 +38,7 @@ export default class PlanService {
   static readonly ANNUAL_DURATION_DAYS = 365
 
   /**
-   * Montant et durée d'un achat, lus sur la ligne `plans` — jamais sur le
+   * Montant et durée d'un achat, lus sur la ligne `plans` - jamais sur le
    * payload HTTP, sinon on achèterait Pro pour 100 FCFA.
    *
    * Retourne `null` quand le forfait n'a pas d'offre pour cette formule
@@ -79,7 +79,7 @@ export default class PlanService {
     return Math.max(0, Math.floor(diff))
   }
 
-  /** Actif mais proche de l'échéance — sert à afficher le rappel de renouvellement. */
+  /** Actif mais proche de l'échéance - sert à afficher le rappel de renouvellement. */
   static isExpiringSoon(organization: Organization, withinDays = 5): boolean {
     if (!organization.planExpiresAt) return false
     if (!this.isActive(organization)) return false
@@ -264,7 +264,7 @@ export default class PlanService {
     return plans.find((plan) => this.planHasFeature(plan, feature)) ?? null
   }
 
-  /** Tous les plans, y compris enterprise — pour l'affichage marketing. */
+  /** Tous les plans, y compris enterprise - pour l'affichage marketing. */
   static async allPlans(): Promise<Plan[]> {
     return Plan.query().where('is_active', true).orderBy('sort_order', 'asc')
   }

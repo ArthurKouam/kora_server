@@ -130,7 +130,7 @@ export default class Mailer {
 `)
     return this.send({
       to,
-      subject: `Candidature confirmée — ${jobTitle}`,
+      subject: `Candidature confirmée : ${jobTitle}`,
       html,
       organizationId,
       applicationId,
@@ -140,7 +140,7 @@ export default class Mailer {
 
   private static formatDateFr(iso: string, timeZone: string): string {
     // NB : "weekday" ne peut pas être combiné avec "dateStyle" (Intl lève une
-    // TypeError) — les options individuelles donnent "lundi 14 septembre 2026 à 14:00".
+    // TypeError) - les options individuelles donnent "lundi 14 septembre 2026 à 14:00".
     return new Date(iso).toLocaleString('fr-FR', {
       timeZone,
       weekday: 'long',
@@ -157,7 +157,7 @@ export default class Mailer {
    * Modifiez uniquement les chaînes ci-dessous pour ajuster le contenu.
    */
   static interviewTexts = {
-    invitationSubject: (jobTitle: string) => `Invitation à un entretien — ${jobTitle}`,
+    invitationSubject: (jobTitle: string) => `Invitation à un entretien : ${jobTitle}`,
     invitationBody: (
       candidateName: string,
       jobTitle: string,
@@ -176,7 +176,7 @@ export default class Mailer {
   <a href="${confirmUrl}" style="display:inline-block;padding:10px 20px;background:#16a34a;color:#fff;border-radius:6px;text-decoration:none;margin-right:8px;">Confirmer ma présence</a>
   <a href="${declineUrl}" style="display:inline-block;padding:10px 20px;background:#e5e7eb;color:#374151;border-radius:6px;text-decoration:none;">Je ne peux pas venir</a>
 </p>`,
-    slotRequestSubject: (jobTitle: string) => `Choisissez vos créneaux d'entretien — ${jobTitle}`,
+    slotRequestSubject: (jobTitle: string) => `Choisissez vos créneaux d'entretien : ${jobTitle}`,
     slotRequestBody: (
       candidateName: string,
       jobTitle: string,
@@ -191,7 +191,7 @@ export default class Mailer {
 <strong>${organizationName}</strong>, nous vous invitons à choisir <strong>${slotsCount} créneau(x)</strong>
 pour votre entretien.</p>
 <p><a href="${pickUrl}" style="display:inline-block;padding:10px 20px;background:#2563eb;color:#fff;border-radius:6px;text-decoration:none;">Choisir mes créneaux</a></p>`,
-    slotsChosenSubject: (jobTitle: string) => `Créneaux confirmés — ${jobTitle}`,
+    slotsChosenSubject: (jobTitle: string) => `Créneaux confirmés : ${jobTitle}`,
     slotsChosenBody: (candidateName: string, jobTitle: string, slotsHtml: string) => `
 <h2>Vos créneaux sont confirmés</h2>
 <p>Bonjour ${candidateName},</p>
@@ -222,7 +222,7 @@ ${slotsHtml}`,
         options.candidateName,
         options.jobTitle,
         options.organizationName,
-        when + (options.meetingOrLocation ? ` — ${options.meetingOrLocation}` : ''),
+        when + (options.meetingOrLocation ? ` · ${options.meetingOrLocation}` : ''),
         `${base}?decision=confirmed`,
         `${base}?decision=declined`
       ),
@@ -314,12 +314,12 @@ ${slotsHtml}`,
 <p>${greeting}</p>
 <p>Vous êtes interviewer pour l'entretien de <strong>${options.candidateName}</strong>
 pour le poste <strong>${options.jobTitle}</strong> chez <strong>${options.organizationName}</strong>.</p>
-<p><strong>${when}</strong>${options.meetingOrLocation ? ` — ${options.meetingOrLocation}` : ''}</p>
+<p><strong>${when}</strong>${options.meetingOrLocation ? ` · ${options.meetingOrLocation}` : ''}</p>
 <p><a href="${link}" style="display:inline-block;padding:10px 20px;background:#2563eb;color:#fff;border-radius:6px;text-decoration:none;">Voir la candidature</a></p>
 `)
     return this.send({
       to: options.to,
-      subject: `Entretien assigné — ${options.jobTitle}`,
+      subject: `Entretien assigné : ${options.jobTitle}`,
       html,
       organizationId: options.organizationId,
       applicationId: options.applicationId,
@@ -327,7 +327,7 @@ pour le poste <strong>${options.jobTitle}</strong> chez <strong>${options.organi
     })
   }
 
-  /** Réinitialisation du mot de passe — le staff appartient toujours à une organisation. */
+  /** Réinitialisation du mot de passe - le staff appartient toujours à une organisation. */
   static async sendPasswordReset(options: {
     to: string
     firstName: string | null
@@ -400,7 +400,7 @@ pour le poste <strong>${options.jobTitle}</strong> chez <strong>${options.organi
       await mail.send((message) => {
         message
           .to(options.to)
-          .subject('Confirmez votre adresse email — KoraHire')
+          .subject('Confirmez votre adresse email · KoraHire')
           .html(html)
       })
       return true
@@ -437,7 +437,7 @@ pour le poste <strong>${options.jobTitle}</strong> chez <strong>${options.organi
       await mail.send((message) => {
         message
           .to(options.to)
-          .subject('Réinitialisation de votre mot de passe — KoraHire')
+          .subject('Réinitialisation de votre mot de passe · KoraHire')
           .html(html)
       })
       return true

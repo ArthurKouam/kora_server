@@ -8,7 +8,7 @@ import { BaseSchema } from '@adonisjs/lucid/schema'
  * organisation sans `plan_id` se retrouve bloquée sans explication.
  *
  * Idempotent (`WHERE plan_id IS NULL`) : le rejouer ne change rien.
- * `plan_expires_at` reste NULL, ce qui signifie « jamais facturé » — donc
+ * `plan_expires_at` reste NULL, ce qui signifie « jamais facturé » - donc
  * pas de blocage. Voir `PlanService.isActive`.
  */
 export default class extends BaseSchema {

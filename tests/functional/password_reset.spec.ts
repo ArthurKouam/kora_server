@@ -63,7 +63,7 @@ async function requestToken(email: string, client: any): Promise<string> {
   return extractToken(row.body)
 }
 
-test.group('Mot de passe oublié — demande', (group) => {
+test.group('Mot de passe oublié - demande', (group) => {
   const { mailFake, cleanup } = useFixtures()
   group.each.setup(() => testUtils.db().withGlobalTransaction())
   group.each.teardown(cleanup)
@@ -123,7 +123,7 @@ test.group('Mot de passe oublié — demande', (group) => {
   })
 })
 
-test.group('Mot de passe oublié — application', (group) => {
+test.group('Mot de passe oublié - application', (group) => {
   const { mailFake, cleanup } = useFixtures()
   group.each.setup(() => testUtils.db().withGlobalTransaction())
   group.each.teardown(cleanup)

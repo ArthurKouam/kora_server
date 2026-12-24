@@ -4,7 +4,7 @@ import type { SMTPConfig } from '@adonisjs/mail/types'
 import { JSONTransport } from '@adonisjs/mail/transports/json'
 
 /**
- * Dev : driver "json" — les emails ne sont pas envoyés, le contenu est
+ * Dev : driver "json" - les emails ne sont pas envoyés, le contenu est
  * journalisé par l'application (table emails + logger).
  * Prod : SMTP (variables SMTP_*).
  */

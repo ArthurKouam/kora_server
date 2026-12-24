@@ -72,7 +72,7 @@ function auth(client: any, jobSeeker: JobSeeker) {
   }
 }
 
-test.group('Portail candidat — compte', (group) => {
+test.group('Portail candidat - compte', (group) => {
   group.each.setup(async () => {
     const rollback = await testUtils.db().withGlobalTransaction()
     await limiter.clear(['memory'])
@@ -108,7 +108,7 @@ test.group('Portail candidat — compte', (group) => {
     // Le mail de vérification est parti sans être journalisé (pas d'organisation).
     mailer.messages.assertSentCount(1)
     const sent = mailer.messages.sent()[0]
-    sent.assertSubject('Confirmez votre adresse email — KoraHire')
+    sent.assertSubject('Confirmez votre adresse email · KoraHire')
     assert.include(String(sent.toJSON().message.html), '/candidat/verifier-email?token=')
   })
 
@@ -217,7 +217,7 @@ test.group('Portail candidat — compte', (group) => {
   })
 })
 
-test.group('Portail candidat — candidatures', (group) => {
+test.group('Portail candidat - candidatures', (group) => {
   group.each.setup(async () => {
     const rollback = await testUtils.db().withGlobalTransaction()
     await limiter.clear(['memory'])

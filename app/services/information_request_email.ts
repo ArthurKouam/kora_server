@@ -74,7 +74,7 @@ ${customMessage}
 
   await sendAudited({
     ...options,
-    subject: `Informations complémentaires — ${options.jobTitle}`,
+    subject: `Informations complémentaires : ${options.jobTitle}`,
     html,
     auditBody: '[Lien public et contenu de la demande expurgés]',
   })
@@ -99,7 +99,7 @@ export async function sendInformationResponseNotification(options: {
 
   await sendAudited({
     ...options,
-    subject: `Réponse reçue — ${options.candidateName}`,
+    subject: `Réponse reçue : ${options.candidateName}`,
     html,
     auditBody: '[Notification de réponse sans réponses candidat]',
   })

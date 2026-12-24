@@ -98,7 +98,7 @@ async function cleanup(organization: Organization) {
 
 /**
  * Le validateur de création d'offre exige les champs nullables explicitement
- * présents (`null`), pas absents — voir `createJobValidator`.
+ * présents (`null`), pas absents - voir `createJobValidator`.
  */
 function jobPayload(suffix: string, title = 'Développeur PHP') {
   // Slug en minuscules : le validateur refuse les majuscules.
@@ -126,7 +126,7 @@ function jobPayload(suffix: string, title = 'Développeur PHP') {
   }
 }
 
-test.group('Billing — plans et visibilité publique', () => {
+test.group('Billing - plans et visibilité publique', () => {
   test('GET /billing/plans est public et renvoie les 3 plans', async ({ client, assert }) => {
     const response = await client.get('/api/v1/billing/plans')
 
@@ -235,7 +235,7 @@ test.group('Billing — plans et visibilité publique', () => {
   })
 })
 
-test.group('Billing — quotas', () => {
+test.group('Billing - quotas', () => {
   test('une organisation sans forfait peut créer une offre', async ({ client }) => {
     const { organization, owner } = await orgWithPlan('plus')
     const suffix = randomUUID()
@@ -331,7 +331,7 @@ test.group('Billing — quotas', () => {
   })
 })
 
-test.group('Billing — changement de forfait et limites', () => {
+test.group('Billing - changement de forfait et limites', () => {
   test("refuse de passer à un forfait inférieur si l'usage dépasse ses limites", async ({
     client,
     assert,
@@ -437,7 +437,7 @@ test.group('Billing — changement de forfait et limites', () => {
   })
 })
 
-test.group('Billing — inscription', () => {
+test.group('Billing - inscription', () => {
   test('une organisation fraîchement créée n’a aucun forfait par défaut', async ({
     client,
     assert,
@@ -487,7 +487,7 @@ test.group('Billing — inscription', () => {
   })
 })
 
-test.group('Billing — expiration en lecture seule', () => {
+test.group('Billing - expiration en lecture seule', () => {
   test('une organization expirée est bloquée en écriture', async ({ client, assert }) => {
     const { organization, owner } = await orgWithPlan('plus')
     organization.planExpiresAt = DateTime.now().minus({ days: 1 })
@@ -569,7 +569,7 @@ test.group('Billing — expiration en lecture seule', () => {
   })
 })
 
-test.group('Billing — formule annuelle', () => {
+test.group('Billing - formule annuelle', () => {
   test('checkout annuel facture 10 mois pour 12 et fige la durée', async ({
     client,
     assert,
@@ -749,7 +749,7 @@ test.group('Billing — formule annuelle', () => {
   })
 })
 
-test.group('Billing — sécurité du paiement', () => {
+test.group('Billing - sécurité du paiement', () => {
   test('checkout refuse le plan enterprise (non public)', async ({ client, assert }) => {
     const { organization, owner } = await orgWithPlan('plus')
     const enterprise = await Plan.query().where('slug', 'enterprise').firstOrFail()
@@ -972,7 +972,7 @@ test.group('Billing — sécurité du paiement', () => {
   })
 })
 
-test.group('Billing — statuts et dates NotchPay', () => {
+test.group('Billing - statuts et dates NotchPay', () => {
   test('les statuts étendus sont acceptés par la contrainte', async ({ assert }) => {
     const { organization } = await orgWithPlan('plus')
     const plan = await Plan.query().where('slug', 'plus').firstOrFail()
@@ -1100,7 +1100,7 @@ test.group('Billing — statuts et dates NotchPay', () => {
   })
 })
 
-test.group('Billing — webhooks', () => {
+test.group('Billing - webhooks', () => {
   // Clé lue depuis la config de l'app : c'est elle que le contrôleur compare.
   const hashKey = notchpayConfig.hashKey ?? ''
 
@@ -1163,7 +1163,7 @@ test.group('Billing — webhooks', () => {
   })
 })
 
-test.group('Billing — export CSV', () => {
+test.group('Billing - export CSV', () => {
   test('les séparateurs et guillemets sont échappés', ({ assert }) => {
     const csv = buildCsv(['Nom', 'Note'], [['Nguyen; Thuy', 'Il a dit "oui"']])
 
@@ -1210,7 +1210,7 @@ test.group('Billing — export CSV', () => {
  * reste lisible par tous les rôles (sidebar, vivier de talents), mais les
  * paiements, le checkout, la confirmation et l'export global sont réservés.
  */
-test.group('Billing — accès réservé aux owner/admin', () => {
+test.group('Billing - accès réservé aux owner/admin', () => {
   const RESTRICTED_ROLES = ['recruiter', 'hiring_manager', 'interviewer'] as const
 
   async function orgWithAllRoles() {

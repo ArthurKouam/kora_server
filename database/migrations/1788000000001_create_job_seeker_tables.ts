@@ -2,7 +2,7 @@ import { BaseSchema } from '@adonisjs/lucid/schema'
 
 /**
  * ─────────────────────────────────────────────────────────────────────
- * Job Seeker — compte, profil maître et documents personnels.
+ * Job Seeker - compte, profil maître et documents personnels.
  *
  * Ce socle est volontairement séparé de `candidates` : un candidat peut
  * postuler dans plusieurs organisations, et chaque organisation possède son

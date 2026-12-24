@@ -7,7 +7,7 @@ import { BaseSchema } from '@adonisjs/lucid/schema'
  * `incomplete`, `rejected`, `abandoned`, `refunded`, `partialy-refunded`
  * (orthographe du fournisseur). Le CHECK les refusait, donc le webhook
  * échouait sur `E_CHECK_CONSTRAINT_VIOLATION` et la transaction restait figée
- * sur son statut précédent — un remboursement n'était jamais enregistré.
+ * sur son statut précédent - un remboursement n'était jamais enregistré.
  */
 const STATUSES = [
   'pending',

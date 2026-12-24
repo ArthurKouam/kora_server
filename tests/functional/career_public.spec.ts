@@ -89,7 +89,7 @@ async function fixtures() {
   return { alpha, beta, alphaJob, betaJob, alphaDraft, alphaInternship }
 }
 
-test.group('Career public — liste des offres', () => {
+test.group('Career public - liste des offres', () => {
   test('liste les offres publiées et exclut les brouillons', async ({ client, assert }) => {
     const { alpha, alphaDraft } = await fixtures()
 
@@ -175,7 +175,7 @@ test.group('Career public — liste des offres', () => {
   })
 })
 
-test.group('Career public — isolation entre organisations', () => {
+test.group('Career public - isolation entre organisations', () => {
   test('la liste ne contient que les offres de son organisation', async ({ client, assert }) => {
     const { alpha, betaJob } = await fixtures()
 
@@ -248,7 +248,7 @@ test.group('Career public — isolation entre organisations', () => {
   })
 })
 
-test.group('Career public — fiche candidat enrichie', () => {
+test.group('Career public - fiche candidat enrichie', () => {
   test('la candidature enregistre la ville et le lien du candidat', async ({
     client,
     assert,
@@ -269,7 +269,7 @@ test.group('Career public — fiche candidat enrichie', () => {
       })
 
     // 202 : la candidature attend la vérification par code, mais la fiche
-    // candidat est déjà créée — c'est elle que le recruteur consultera.
+    // candidat est déjà créée - c'est elle que le recruteur consultera.
     response.assertStatus(202)
 
     const candidate = await Candidate.findByOrFail('email', email)

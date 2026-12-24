@@ -9,7 +9,7 @@ import PlanService from '#services/plan_service'
  *
  * Politique retenue : **lecture seule**. L'organisation qui n'a plus de
  * forfait peut continuer à consulter ses offres, ses candidatures, ses
- * entretiens et ses statistiques — et surtout à exporter ses données (route
+ * entretiens et ses statistiques - et surtout à exporter ses données (route
  * déclarée hors de ce middleware). Seul ce qui écrit est refusé.
  *
  * Une organisation sans `plan_expires_at` n'a jamais été facturée : elle

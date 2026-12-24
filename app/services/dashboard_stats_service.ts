@@ -292,7 +292,7 @@ export default class DashboardStatsService {
    * car "cette semaine" est une notion calendaire pour l'utilisateur.
    * On exclut les entretiens annulés (status != 'cancelled') : un entretien annulé
    * n'est pas un signal d'activité de recrutement.
-   * Index utilisé : interviews(scheduled_at) — le whereBetween restreint le scan
+   * Index utilisé : interviews(scheduled_at) - le whereBetween restreint le scan
    * aux 14 derniers jours avant même l'agrégation.
    */
   static async getInterviewsThisWeekStat(organizationId: string): Promise<DashboardStat> {

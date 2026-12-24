@@ -261,7 +261,7 @@ export default class BillingController {
           email: user.email,
           phone: payload.phone ?? organization.phone ?? null,
         },
-        description: `KoraHire — forfait ${plan.name}${
+        description: `KoraHire : forfait ${plan.name}${
           period === 'yearly' ? ' (12 mois)' : ''
         }`,
         reference: orderReference,
