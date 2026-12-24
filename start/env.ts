@@ -50,7 +50,7 @@ export default await Env.create(new URL('../', import.meta.url), {
    * tests, instance sans paiement en ligne), mais une tentative de paiement
    * échoue alors avec un message explicite plutôt qu'un 401 obscur. Les
    * déclarer ici permet au passage de valider leur format quand elles sont
-   * présentes — un `NOTCHPAY_MODE` mal orthographié est ainsi détecté au boot.
+   * présentes - un `NOTCHPAY_MODE` mal orthographié est ainsi détecté au boot.
    */
   NOTCHPAY_MODE: Env.schema.enum.optional(['sandbox', 'production'] as const),
   NOTCHPAY_PUBLIC_KEY: Env.schema.string.optional(),

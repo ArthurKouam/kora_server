@@ -24,7 +24,7 @@ export default class JobSeekerDocumentsController {
     return response.ok({ data: documents.map((document) => document.serialize()) })
   }
 
-  /** POST /job-seeker/documents — upload multipart (champ `file`). */
+  /** POST /job-seeker/documents - upload multipart (champ `file`). */
   async store({ auth, request, response }: HttpContext) {
     const jobSeeker = auth.use(GUARD).getUserOrFail()
 

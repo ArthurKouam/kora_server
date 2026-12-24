@@ -1,4 +1,4 @@
-# Contexte de build Docker — ne garder que le nécessaire pour compiler.
+# Contexte de build Docker : ne garder que le nécessaire pour compiler.
 
 .git
 .github

@@ -1,4 +1,4 @@
-# Déploiement Tenkai — API KoraHire
+# Déploiement Tenkai - API KoraHire
 
 Rapport court pour déployer `kora_server` sur Tenkai.cloud selon le guide
 AdonisJS, avec une image construite via **Bun** (installation et build) et un
@@ -43,11 +43,11 @@ depuis l'agent) déclenche le build et la publication.
 2. Image : `ghcr.io/arthurkouam/kora_server:latest` (ou un tag `sha-` épinglé).
    Si le paquet GHCR est privé, choisir une credential qui peut le tirer.
 3. Onglet **Variables** :
-   - `APP_KEY` (**Sensitive**) — générer avec
+   - `APP_KEY` (**Sensitive**) - générer avec
      `node ace generate:key --show` et conserver la valeur (la changer
      déconnecte tous les utilisateurs).
-   - `APP_URL` — URL publique HTTPS de l'API (ex. `https://api.korahire...`).
-   - `FRONTEND_URL` — URL publique HTTPS du front (ex. `https://app.korahire...`).
+   - `APP_URL` - URL publique HTTPS de l'API (ex. `https://api.korahire...`).
+   - `FRONTEND_URL` - URL publique HTTPS du front (ex. `https://app.korahire...`).
    - `QUEUE_DRIVER=redis` (obligatoire ; `sync` uniquement si l'on renonce au
      worker Redis).
    - `LIMITER_STORE=redis` (défaut déjà `redis`, à ajouter si bind Redis).

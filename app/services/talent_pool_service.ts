@@ -146,7 +146,7 @@ export default class TalentPoolService {
 
   /**
    * Retrait du vivier. C'est un archivage : les candidatures, notes et tags
-   * restent intacts — « retirer du vivier » n'est pas « supprimer la fiche ».
+   * restent intacts - « retirer du vivier » n'est pas « supprimer la fiche ».
    */
   static async remove(entry: TalentPoolEntry, reason?: string | null): Promise<TalentPoolEntry> {
     entry.status = 'archived'
@@ -170,11 +170,11 @@ export default class TalentPoolService {
     const [subject, body] =
       event === 'added'
         ? [
-            `Votre profil a été ajouté à notre vivier de talents — ${organization.name}`,
+            `Votre profil a été ajouté à notre vivier de talents : ${organization.name}`,
             `<p>Bonjour${hello},</p><p>Nous avons ajouté votre profil à notre vivier de talents afin de vous proposer opportunément des postes correspondant à votre profil.</p><p>Nous conservons ces informations pendant ${RETENTION_MONTHS} mois. Vous pouvez à tout moment en demander la suppression en répondant à cet e-mail.</p>`,
           ]
         : [
-            `Votre profil a été retiré de notre vivier de talents — ${organization.name}`,
+            `Votre profil a été retiré de notre vivier de talents : ${organization.name}`,
             `<p>Bonjour${hello},</p><p>Votre profil a été retiré de notre vivier de talents : il ne sera plus utilisé pour vous contacter à l'avenir.</p>`,
           ]
 

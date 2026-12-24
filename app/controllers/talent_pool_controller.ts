@@ -38,7 +38,7 @@ function tenant(ctx: HttpContext): Organization {
 }
 
 export default class TalentPoolController {
-  /** GET /talent-pool — liste paginée du vivier. */
+  /** GET /talent-pool - liste paginée du vivier. */
   async index(ctx: HttpContext) {
     const organization = tenant(ctx)
     const { request, response } = ctx
@@ -64,7 +64,7 @@ export default class TalentPoolController {
     })
   }
 
-  /** GET /talent-pool/:id — profil complet. */
+  /** GET /talent-pool/:id - profil complet. */
   async show(ctx: HttpContext) {
     const organization = tenant(ctx)
     const { params, response } = ctx
@@ -144,7 +144,7 @@ export default class TalentPoolController {
     })
   }
 
-  /** POST /talent-pool — ajout manuel d'un candidat externe. */
+  /** POST /talent-pool - ajout manuel d'un candidat externe. */
   async store(ctx: HttpContext) {
     const organization = tenant(ctx)
     const { auth, request, response } = ctx
@@ -205,7 +205,7 @@ export default class TalentPoolController {
     return response.created(await this.reload(organization.id, entry.id))
   }
 
-  /** POST /talent-pool/from-application — ajout depuis une candidature existante. */
+  /** POST /talent-pool/from-application - ajout depuis une candidature existante. */
   async storeFromApplication(ctx: HttpContext) {
     const organization = tenant(ctx)
     const { auth, request, response } = ctx
@@ -233,7 +233,7 @@ export default class TalentPoolController {
     return response.created(await this.reload(organization.id, entry.id))
   }
 
-  /** DELETE /talent-pool/:id — retrait, sans toucher à l'historique. */
+  /** DELETE /talent-pool/:id - retrait, sans toucher à l'historique. */
   async destroy(ctx: HttpContext) {
     const organization = tenant(ctx)
     const { params, request, response } = ctx
@@ -250,7 +250,7 @@ export default class TalentPoolController {
     return response.ok({ id: entry.id, status: entry.status, archivedAt: entry.archivedAt })
   }
 
-  /** POST /talent-pool/:id/restore — remet un profil retiré dans le vivier. */
+  /** POST /talent-pool/:id/restore - remet un profil retiré dans le vivier. */
   async restore(ctx: HttpContext) {
     const organization = tenant(ctx)
     const { auth, params, response } = ctx
@@ -277,7 +277,7 @@ export default class TalentPoolController {
   }
 
   /**
-   * DELETE /talent-pool/:id/purge — effacement définitif. Distinct du retrait,
+   * DELETE /talent-pool/:id/purge - effacement définitif. Distinct du retrait,
    * réversible : c'est le droit à l'effacement.
    */
   async purge(ctx: HttpContext) {
@@ -406,7 +406,7 @@ export default class TalentPoolController {
     }
   }
 
-  /** POST /talent-pool/:id/attach — associe le profil à une offre. */
+  /** POST /talent-pool/:id/attach - associe le profil à une offre. */
   async attachToJob(ctx: HttpContext) {
     const organization = tenant(ctx)
     const { params, request, response } = ctx

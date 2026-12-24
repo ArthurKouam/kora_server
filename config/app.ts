@@ -22,8 +22,8 @@ export const http = defineConfig({
    * `start/limiter.ts` dans le même seau et journalise une IP locale dans
    * `password_reset_requests`.
    *
-   * La valeur est passée à `proxy-addr`. On ne declare que 127.0.0.1 — le
-   * proxy local — plutôt que `true` : inutile de faire confiance à toute la
+   * La valeur est passée à `proxy-addr`. On ne declare que 127.0.0.1 - le
+   * proxy local - plutôt que `true` : inutile de faire confiance à toute la
    * chaîne quand il n'y a qu'un saut.
    */
   trustProxy: '127.0.0.1',

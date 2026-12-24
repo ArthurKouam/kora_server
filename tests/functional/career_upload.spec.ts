@@ -71,7 +71,7 @@ const pdf = {
   contentType: 'application/pdf',
 }
 
-test.group('Career upload — validation des fichiers', (group) => {
+test.group('Career upload - validation des fichiers', (group) => {
   group.each.setup(() => limiter.clear(['memory']))
 
   test('accepte un CV et enregistre le document', async ({ client, assert }) => {

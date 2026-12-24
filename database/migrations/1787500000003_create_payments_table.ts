@@ -14,7 +14,7 @@ export default class extends BaseSchema {
       table.uuid('organization_id').notNullable()
       table.uuid('plan_id').notNullable()
 
-      /** Référence NotchPay (`trx.*`) — la clé d'idempotence. */
+      /** Référence NotchPay (`trx.*`) - la clé d'idempotence. */
       table.string('notchpay_reference').nullable().unique()
       /** `trxref`, echoed par NotchPay : notre référence interne. */
       table.string('order_reference').notNullable().unique()

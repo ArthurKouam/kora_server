@@ -153,7 +153,7 @@ function applicationPayload(application: Application) {
  * changements de statut).
  */
 export default class ExternalApiController {
-  /** GET /api/external/v1/me — vérifie une clé et identifie l'organisation. */
+  /** GET /api/external/v1/me - vérifie une clé et identifie l'organisation. */
   async me(ctx: HttpContext) {
     const organization = tenant(ctx)
     const key = ctx.apiKey

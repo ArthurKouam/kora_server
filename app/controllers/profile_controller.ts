@@ -23,7 +23,7 @@ export default class ProfileController {
   }
 
   /**
-   * PUT /account/profile — met à jour le profil de l'utilisateur connecté.
+   * PUT /account/profile - met à jour le profil de l'utilisateur connecté.
    */
   async update({ auth, request, serialize }: HttpContext) {
     const user = auth.use('web').getUserOrFail()
@@ -37,7 +37,7 @@ export default class ProfileController {
   }
 
   /**
-   * PUT /account/password — changement de mot de passe.
+   * PUT /account/password - changement de mot de passe.
    */
   async updatePassword({ auth, request, response }: HttpContext) {
     const user = auth.use('web').getUserOrFail()
@@ -69,7 +69,7 @@ export default class ProfileController {
   }
 
   /**
-   * PUT /account/organization — met à jour l'organisation de l'utilisateur.
+   * PUT /account/organization - met à jour l'organisation de l'utilisateur.
    */
   async updateOrganization({ auth, request, response }: HttpContext) {
     const user = auth.use('web').getUserOrFail()

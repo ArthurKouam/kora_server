@@ -2,7 +2,7 @@ import { BaseSchema } from '@adonisjs/lucid/schema'
 
 /**
  * ─────────────────────────────────────────────────────────────────────
- * Phase 2 — le dossier candidat devient propre à une organisation.
+ * Phase 2 - le dossier candidat devient propre à une organisation.
  *
  * Avant : `candidates` était une fiche globale, unique par email. Un candidat
  * qui postulait chez deux entreprises exposait la même fiche aux deux.

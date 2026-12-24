@@ -160,7 +160,7 @@ export default class ApplicationsController {
       if (payload.status === 'hired') {
         await Mailer.send({
           to: candidate.email,
-          subject: `Bonne nouvelle concernant votre candidature — ${job.title}`,
+          subject: `Bonne nouvelle concernant votre candidature : ${job.title}`,
           html: `<p>Bonjour,</p><p>Nous avons le plaisir de vous informer que votre candidature pour <strong>${job.title}</strong> a été retenue. Nous vous contacterons très rapidement pour la suite.</p>`,
           organizationId,
           applicationId: application.id,
@@ -170,7 +170,7 @@ export default class ApplicationsController {
       } else if (payload.status === 'rejected') {
         await Mailer.send({
           to: candidate.email,
-          subject: `Mise à jour de votre candidature — ${job.title}`,
+          subject: `Mise à jour de votre candidature : ${job.title}`,
           html: `<p>Bonjour,</p><p>Après examen de votre dossier, nous sommes au regret de ne pas pouvoir donner une suite favorable à votre candidature pour <strong>${job.title}</strong>. Nous vous remercions de votre intérêt et vous souhaitons pleine réussite dans vos recherches.</p>`,
           organizationId,
           applicationId: application.id,

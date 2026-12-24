@@ -7,7 +7,7 @@ import PlanService from '#services/plan_service'
  * Verrouille une capacité payante, déclarée dans `plans.features`.
  *
  * Distinct d'`activeSubscription` (« l'abonnement est-il à jour ? ») : ici la
- * question est « ce forfait inclut-il la capacité ? ». 402, pas 403 — c'est un
+ * question est « ce forfait inclut-il la capacité ? ». 402, pas 403 - c'est un
  * appel à l'achat, et le frontend lit `code` pour ouvrir la facturation.
  */
 export default class PlanFeatureMiddleware {

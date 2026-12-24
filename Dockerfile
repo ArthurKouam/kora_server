@@ -3,9 +3,9 @@
 # Image de production de l'API KoraHire (AdonisJS).
 #
 # Étapes :
-#   1. deps    — dépendances complètes via bun (bun.lock fait foi)
-#   2. build   — compilation TypeScript (`node ace build`) + dépendances de prod
-#   3. runtime — image minimale Node qui ne contient que le build et ses dépendances
+#   1. deps    : dépendances complètes via bun (bun.lock fait foi)
+#   2. build   : compilation TypeScript (`node ace build`) + dépendances de prod
+#   3. runtime : image minimale Node qui ne contient que le build et ses dépendances
 #
 # Bun sert à l'installation et au build (comme npm dans le guide Tenkai) ;
 # le serveur tourne ensuite avec Node, comme le recommande AdonisJS.

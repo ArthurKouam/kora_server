@@ -1,6 +1,6 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
 
-/** Analyse d'un CV, un résultat par contenu — hash SHA-256 contenu-addressed. */
+/** Analyse d'un CV, un résultat par contenu - hash SHA-256 contenu-addressed. */
 export default class extends BaseSchema {
   protected tableName = 'cv_parses'
 

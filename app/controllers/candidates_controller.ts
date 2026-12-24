@@ -189,7 +189,7 @@ export default class CandidatesController {
       .firstOrFail()
 
     // Le bouton « Ajouter au vivier » de la fiche candidat est désactivé si le
-    // candidat y figure déjà — même contrat que le détail d'une candidature.
+    // candidat y figure déjà - même contrat que le détail d'une candidature.
     const poolEntry = await TalentPoolEntry.query()
       .where('organization_id', organizationId)
       .where('candidate_id', candidate.id)

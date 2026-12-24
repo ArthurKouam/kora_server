@@ -182,7 +182,7 @@ async function uploadCv(candidateId: string): Promise<{ document: CandidateDocum
   return { document, parse }
 }
 
-test.group('CV parsing — pipeline end to end', (group) => {
+test.group('CV parsing - pipeline end to end', (group) => {
   let provider: StubProvider
 
   group.each.setup(async () => {
@@ -310,7 +310,7 @@ test.group('CV parsing — pipeline end to end', (group) => {
   })
 })
 
-test.group('CV parsing — HTTP statuses', (group) => {
+test.group('CV parsing - HTTP statuses', (group) => {
   let provider: StubProvider
 
   group.each.setup(async () => {

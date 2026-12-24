@@ -47,7 +47,7 @@ function downloadUrl(applicationId: string, documentId: string) {
   return `/api/v1/dashboard/applications/${applicationId}/documents/${documentId}`
 }
 
-test.group('Téléchargement de documents — en-têtes sûrs', (group) => {
+test.group('Téléchargement de documents - en-têtes sûrs', (group) => {
   group.each.setup(() => testUtils.db().withGlobalTransaction())
 
   test('sert un document HTML hérité en pièce jointe octet-stream', async ({ client, assert }) => {

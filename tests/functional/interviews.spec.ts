@@ -57,7 +57,7 @@ async function fixtures(role = 'recruiter') {
   return { organization, user, candidate, job, application, interview }
 }
 
-test.group('Interviews — RBAC', (group) => {
+test.group('Interviews - RBAC', (group) => {
   group.each.setup(async () => {
     const rollback = await testUtils.db().withGlobalTransaction()
     await limiter.clear(['memory'])

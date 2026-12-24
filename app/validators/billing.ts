@@ -2,7 +2,7 @@ import vine from '@vinejs/vine'
 
 /**
  * Paiement : le client ne choisit que le plan. Ni le montant ni la durée ne
- * viennent du client — ils sont lus sur la ligne `plans`, sinon on pourrait
+ * viennent du client - ils sont lus sur la ligne `plans`, sinon on pourrait
  * acheter Pro pour 100 FCFA.
  */
 export const checkoutValidator = vine.create({
@@ -47,7 +47,7 @@ export const exportApplicationsValidator = vine.create({
     .optional(),
 })
 
-/** Invitation d'un membre — nécessaire pour que le quota de membres serve. */
+/** Invitation d'un membre - nécessaire pour que le quota de membres serve. */
 export const inviteMemberValidator = vine.create({
   email: vine.string().trim().email().maxLength(255),
   role: vine.string().trim().maxLength(30).optional(),

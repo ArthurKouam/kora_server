@@ -10,7 +10,7 @@ import {
 import { forgotPasswordValidator, resetPasswordValidator } from '#validators/user'
 
 /**
- * Flux « mot de passe oublié » — routes publiques sous `/auth` :
+ * Flux « mot de passe oublié » - routes publiques sous `/auth` :
  *   POST /auth/forgot-password        → envoie l'email
  *   GET  /auth/reset-password/:token  → état du lien
  *   POST /auth/reset-password/:token  → applique le nouveau mot de passe

@@ -52,7 +52,7 @@ function featureErrorBody(response: { body(): unknown }): {
 }
 
 /**
- * Corps d'erreur de l'API — `{ error, code }`.
+ * Corps d'erreur de l'API - `{ error, code }`.
  *
  * Le client de test type `body()` par l'union des réponses partageant la route
  * (succès | erreur) : on lit donc le corps par un paramètre élargi plutôt que
@@ -178,7 +178,7 @@ function manualPayload(overrides: Record<string, unknown> = {}) {
   }
 }
 
-test.group('Vivier — accès par forfait', (group) => {
+test.group('Vivier - accès par forfait', (group) => {
   group.each.setup(fakeMail)
 
   test('un forfait sans la capacité reçoit 402 et le forfait à prendre', async ({
@@ -225,7 +225,7 @@ test.group('Vivier — accès par forfait', (group) => {
   })
 })
 
-test.group('Vivier — ajout et doublons', (group) => {
+test.group('Vivier - ajout et doublons', (group) => {
   group.each.setup(fakeMail)
 
   test("ajoute le candidat d'une candidature", async ({ client, assert }) => {
@@ -309,7 +309,7 @@ test.group('Vivier — ajout et doublons', (group) => {
   })
 })
 
-test.group('Vivier — recherche et filtres', (group) => {
+test.group('Vivier - recherche et filtres', (group) => {
   group.each.setup(fakeMail)
 
   test('recherche par nom, compétence et tag', async ({ client, assert }) => {
@@ -402,7 +402,7 @@ test.group('Vivier — recherche et filtres', (group) => {
   })
 })
 
-test.group('Vivier — retrait, restauration et purge', (group) => {
+test.group('Vivier - retrait, restauration et purge', (group) => {
   group.each.setup(fakeMail)
 
   test("retirer du vivier ne supprime pas l'historique de candidature", async ({
@@ -526,7 +526,7 @@ test.group('Vivier — retrait, restauration et purge', (group) => {
   })
 })
 
-test.group('Vivier — notes et tags', (group) => {
+test.group('Vivier - notes et tags', (group) => {
   group.each.setup(fakeMail)
 
   test('ajoute, modifie et supprime une note interne', async ({ client, assert }) => {
@@ -618,7 +618,7 @@ test.group('Vivier — notes et tags', (group) => {
   })
 })
 
-test.group('Vivier — association à une offre', (group) => {
+test.group('Vivier - association à une offre', (group) => {
   group.each.setup(fakeMail)
 
   test('crée la candidature et réutilise le CV connu', async ({ client, assert }) => {
@@ -703,7 +703,7 @@ test.group('Vivier — association à une offre', (group) => {
   })
 })
 
-test.group('Vivier — isolation entre organisations', (group) => {
+test.group('Vivier - isolation entre organisations', (group) => {
   group.each.setup(fakeMail)
 
   test('un vivier ne renvoie que ses propres profils', async ({ client, assert }) => {
@@ -767,7 +767,7 @@ test.group('Vivier — isolation entre organisations', (group) => {
   })
 })
 
-test.group('Vivier — RBAC', (group) => {
+test.group('Vivier - RBAC', (group) => {
   group.each.setup(fakeMail)
 
   test('un interviewer lit le vivier mais ne le modifie pas', async ({ client, assert }) => {

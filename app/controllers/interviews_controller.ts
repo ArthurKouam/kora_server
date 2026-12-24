@@ -107,7 +107,7 @@ export default class InterviewsController {
   }
 
   /**
-   * POST /applications/:id/interviews — planifie un entretien.
+   * POST /applications/:id/interviews - planifie un entretien.
    */
   async store({ auth, params, request, response }: HttpContext) {
     const application = await this.scopedApplication(auth, String(params.id))
@@ -247,7 +247,7 @@ export default class InterviewsController {
   }
 
   /**
-   * PUT /interviews/:id — statut et notes.
+   * PUT /interviews/:id - statut et notes.
    */
   async update({ auth, bouncer, params, request, response }: HttpContext) {
     const user = auth.use('web').getUserOrFail()
