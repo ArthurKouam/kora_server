@@ -1,5 +1,5 @@
+import { tenant } from '#services/request_scope'
 import type { HttpContext } from '@adonisjs/core/http'
-import type Organization from '#models/organization'
 import OrganizationRole from '#models/organization_role'
 import AuditLogService from '#services/audit_log_service'
 import {
@@ -11,11 +11,6 @@ import {
 } from '#services/authorization'
 import OrganizationRoleService from '#services/organization_role_service'
 import { organizationRoleValidator } from '#validators/settings'
-
-function tenant(ctx: HttpContext): Organization {
-  if (!ctx.organization) throw new Error('Organization middleware is missing')
-  return ctx.organization
-}
 
 function roleResponse(
   role: OrganizationRole,

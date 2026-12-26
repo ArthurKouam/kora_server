@@ -189,21 +189,29 @@ router
 
     router
       .group(() => {
-        router.get('orgs/:orgSlug/jobs', [controllers.Career, 'index']).use([careerListThrottle])
-        router.get('orgs/:orgSlug/jobs/:jobSlug', [controllers.Career, 'show'])
         router
-          .post('orgs/:orgSlug/jobs/:jobSlug/apply', [controllers.Career, 'apply'])
+          .get('orgs/:orgSlug/jobs', [controllers.CareerJobs, 'index'])
+          .use([careerListThrottle])
+        router.get('orgs/:orgSlug/jobs/:jobSlug', [controllers.CareerJobs, 'show'])
+        router
+          .post('orgs/:orgSlug/jobs/:jobSlug/apply', [controllers.CareerApplications, 'apply'])
           .use([careerApplyThrottle])
         router
-          .post('orgs/:orgSlug/jobs/:jobSlug/verify', [controllers.Career, 'verify'])
+          .post('orgs/:orgSlug/jobs/:jobSlug/verify', [controllers.CareerApplications, 'verify'])
           .use([otpVerifyThrottle])
         router
-          .post('orgs/:orgSlug/jobs/:jobSlug/verify/resend', [controllers.Career, 'resendOtp'])
+          .post('orgs/:orgSlug/jobs/:jobSlug/verify/resend', [
+            controllers.CareerApplications,
+            'resendOtp',
+          ])
           .use([otpResendThrottle])
-        router.get('interview-slots/:token', [controllers.Career, 'showSlotRequest'])
-        router.get('interview-invitations/:token', [controllers.Career, 'showInvitation'])
-        router.post('interview-slots/:token', [controllers.Career, 'submitSlots'])
-        router.post('interview-confirmations/:token', [controllers.Career, 'respondToInvitation'])
+        router.get('interview-slots/:token', [controllers.CareerInterviews, 'showSlotRequest'])
+        router.get('interview-invitations/:token', [controllers.CareerInterviews, 'showInvitation'])
+        router.post('interview-slots/:token', [controllers.CareerInterviews, 'submitSlots'])
+        router.post('interview-confirmations/:token', [
+          controllers.CareerInterviews,
+          'respondToInvitation',
+        ])
         router
           .get('information-requests/:token', [InformationRequestsController, 'publicShow'])
           .use([informationRequestGetIpThrottle, informationRequestGetTokenThrottle])
@@ -293,9 +301,7 @@ router
         router.delete('documents/:id', [controllers.JobSeekerDocuments, 'destroy'])
         router.get('documents/:id/download', [controllers.JobSeekerDocuments, 'download'])
 
-        router
-          .get('jobs', [controllers.JobSeekerJobs, 'index'])
-          .use([jobSeekerListThrottle])
+        router.get('jobs', [controllers.JobSeekerJobs, 'index']).use([jobSeekerListThrottle])
         router.get('jobs/:jobId', [controllers.JobSeekerJobs, 'show'])
         router
           .post('jobs/:jobId/apply', [controllers.JobSeekerJobs, 'apply'])
@@ -350,9 +356,18 @@ router
         router
           .group(() => {
             router.post('candidates/:id/documents', [controllers.CandidateDocuments, 'store'])
-            router.get('candidates/:id/documents/:documentId/parse', [controllers.CandidateDocuments, 'getParse'])
-            router.post('candidates/:id/documents/:documentId/parse', [controllers.CandidateDocuments, 'parse'])
-            router.post('candidates/:id/documents/:documentId/parse/apply', [controllers.CandidateDocuments, 'applyParsedData'])
+            router.get('candidates/:id/documents/:documentId/parse', [
+              controllers.CandidateDocuments,
+              'getParse',
+            ])
+            router.post('candidates/:id/documents/:documentId/parse', [
+              controllers.CandidateDocuments,
+              'parse',
+            ])
+            router.post('candidates/:id/documents/:documentId/parse/apply', [
+              controllers.CandidateDocuments,
+              'applyParsedData',
+            ])
           })
           .use([
             middleware.planFeature({ feature: 'cvParsing', label: 'Parsing des CV' }),
@@ -474,14 +489,12 @@ router
          * doit donc accepter les deux permissions, sinon le second chemin est
          * inatteignable.
          */
-        router
-          .put('interviews/:id', [controllers.Interviews, 'update'])
-          .use([
-            middleware.permission({
-              permission: ['interviews.update', 'interviews.feedback'],
-            }),
-            middleware.activeSubscription({ write: ['interviews.update'] }),
-          ])
+        router.put('interviews/:id', [controllers.Interviews, 'update']).use([
+          middleware.permission({
+            permission: ['interviews.update', 'interviews.feedback'],
+          }),
+          middleware.activeSubscription({ write: ['interviews.update'] }),
+        ])
 
         /**
          * Grille d'évaluation de l'offre.
@@ -490,10 +503,7 @@ router
          * pas être capturée comme un identifiant d'offre.
          */
         router
-          .get('jobs/evaluation-criteria-sources', [
-            controllers.JobEvaluationCriteria,
-            'sources',
-          ])
+          .get('jobs/evaluation-criteria-sources', [controllers.JobEvaluationCriteria, 'sources'])
           .use(middleware.permission({ permission: ['jobs.read'] }))
         router
           .get('jobs/:id/evaluation-criteria', [controllers.JobEvaluationCriteria, 'index'])

@@ -3,7 +3,8 @@ import db from '@adonisjs/lucid/services/db'
 import Candidate from '#models/candidate'
 import CandidateDocument from '#models/candidate_document'
 import FileStorage from '#services/file_storage'
-import Mailer from '#services/mailer'
+import SendTalentPoolNotificationEmail from '#jobs/send_talent_pool_notification_email'
+import { dispatchEmailJob } from '#services/email_dispatch'
 import TalentPoolEntry, { type TalentPoolSource } from '#models/talent_pool_entry'
 import TalentPoolNote from '#models/talent_pool_note'
 import TalentPoolTag from '#models/talent_pool_tag'
@@ -165,26 +166,14 @@ export default class TalentPoolService {
     candidate: Candidate,
     event: 'added' | 'removed'
   ): Promise<void> {
-    const hello = candidate.firstName ? ` ${candidate.firstName}` : ''
-
-    const [subject, body] =
-      event === 'added'
-        ? [
-            `Votre profil a été ajouté à notre vivier de talents : ${organization.name}`,
-            `<p>Bonjour${hello},</p><p>Nous avons ajouté votre profil à notre vivier de talents afin de vous proposer opportunément des postes correspondant à votre profil.</p><p>Nous conservons ces informations pendant ${RETENTION_MONTHS} mois. Vous pouvez à tout moment en demander la suppression en répondant à cet e-mail.</p>`,
-          ]
-        : [
-            `Votre profil a été retiré de notre vivier de talents : ${organization.name}`,
-            `<p>Bonjour${hello},</p><p>Votre profil a été retiré de notre vivier de talents : il ne sera plus utilisé pour vous contacter à l'avenir.</p>`,
-          ]
-
-    await Mailer.send({
+    await dispatchEmailJob(SendTalentPoolNotificationEmail, {
       to: candidate.email,
-      subject,
-      html: body,
+      firstName: candidate.firstName,
+      organizationName: organization.name,
       organizationId: organization.id,
       candidateId: candidate.id,
-      type: 'custom',
+      event,
+      retentionMonths: RETENTION_MONTHS,
     })
   }
 

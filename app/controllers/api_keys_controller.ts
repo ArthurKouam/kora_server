@@ -1,5 +1,5 @@
+import { tenant } from '#services/request_scope'
 import type { HttpContext } from '@adonisjs/core/http'
-import type Organization from '#models/organization'
 import ApiKey from '#models/api_key'
 import ApiKeyService from '#services/api_key_service'
 import AuditLogService from '#services/audit_log_service'
@@ -16,11 +16,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
  * `requireOrganization` dérive le tenant de l'utilisateur authentifié : aucune
  * route ci-dessous ne lit un `organizationId` venu du client.
  */
-function tenant(ctx: HttpContext): Organization {
-  if (!ctx.organization) throw new Error('Organization middleware is missing')
-  return ctx.organization
-}
-
 /**
  * Gestion des clés d'API de l'organisation (forfait Enterprise).
  *

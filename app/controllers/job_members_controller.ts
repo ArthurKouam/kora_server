@@ -1,15 +1,10 @@
+import { hasOnlyKeys } from '#services/request_scope'
 import JobMember from '#models/job_member'
 import JobMemberService from '#services/job_member_service'
 import AuditLogService from '#services/audit_log_service'
 import AccessScope from '#services/access_scope'
 import { isUuid } from '#services/authorization'
 import type { HttpContext } from '@adonisjs/core/http'
-
-function hasOnlyKeys(value: unknown, allowed: string[]): boolean {
-  if (value === undefined || value === null) return true
-  if (typeof value !== 'object' || Array.isArray(value)) return false
-  return Object.keys(value).every((key) => allowed.includes(key))
-}
 
 function parseDescription(
   value: unknown
@@ -104,9 +99,7 @@ export default class JobMembersController {
     }
 
     const existing = await JobMemberService.findForJob(user.organizationId, job.id, target.id)
-    const existingRole = existing
-      ? await JobMemberService.jobRoleFor(target, job.id)
-      : null
+    const existingRole = existing ? await JobMemberService.jobRoleFor(target, job.id) : null
     if (existing && !organizationManager) {
       if (existingRole?.systemKey !== 'evaluator') {
         return response.forbidden({

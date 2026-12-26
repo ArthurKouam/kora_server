@@ -888,10 +888,12 @@ export class JobStatusHistorySchema extends BaseModel {
 }
 
 export class JobSchema extends BaseModel {
-  static $columns = ['activeFormVersionId', 'city', 'closingDate', 'country', 'createdAt', 'createdBy', 'description', 'employmentType', 'experienceLevel', 'headcount', 'id', 'location', 'organizationId', 'publishedAt', 'salaryCurrency', 'salaryMax', 'salaryMin', 'showSalary', 'slug', 'status', 'title', 'updatedAt', 'workplaceType'] as const
+  static $columns = ['activeFormVersionId', 'benefits', 'city', 'closingDate', 'country', 'createdAt', 'createdBy', 'description', 'employmentType', 'experienceLevel', 'headcount', 'id', 'location', 'organizationId', 'publishedAt', 'requirements', 'responsibilities', 'salaryCurrency', 'salaryMax', 'salaryMin', 'showSalary', 'slug', 'status', 'title', 'updatedAt', 'workplaceType'] as const
   $columns = JobSchema.$columns
   @column()
   declare activeFormVersionId: string | null
+  @column()
+  declare benefits: string | null
   @column()
   declare city: string | null
   @column.date()
@@ -918,6 +920,10 @@ export class JobSchema extends BaseModel {
   declare organizationId: string
   @column.dateTime()
   declare publishedAt: DateTime | null
+  @column()
+  declare requirements: string | null
+  @column()
+  declare responsibilities: string | null
   @column()
   declare salaryCurrency: string | null
   @column()

@@ -2,7 +2,11 @@ import Application from '#models/application'
 import Interview from '#models/interview'
 import InterviewSlotRequest from '#models/interview_slot_request'
 import User from '#models/user'
-import Mailer from '#services/mailer'
+import SendInterviewAssignmentEmail from '#jobs/send_interview_assignment_email'
+import SendInterviewInvitationEmail from '#jobs/send_interview_invitation_email'
+import SendSlotRequestEmail from '#jobs/send_slot_request_email'
+import { dispatchEmailJob } from '#services/email_dispatch'
+import { encryptEmailSecret } from '#services/email_job_secrets'
 import InterviewTokenService from '#services/interview_token_service'
 import {
   createInterviewValidator,
@@ -64,7 +68,7 @@ export default class InterviewsController {
 
   /**
    * Prévient l'interviewer assigné par email (création ou réassignation).
-   * L'envoi est journalisé par `Mailer` et n'échoue jamais la requête métier.
+   * L'envoi passe par un job et n'échoue jamais la requête métier.
    */
   private async notifyAssignee(interview: Interview, assignee: User) {
     if (!interview.scheduledAt) return
@@ -80,7 +84,7 @@ export default class InterviewsController {
     if (!candidate || !job || !organization) return
 
     const appBaseUrl = process.env.APP_URL?.replace(/\/$/, '') ?? ''
-    await Mailer.sendInterviewAssignment({
+    await dispatchEmailJob(SendInterviewAssignmentEmail, {
       to: assignee.email,
       interviewerFirstName: assignee.firstName,
       candidateName:
@@ -162,7 +166,7 @@ export default class InterviewsController {
         confirmToken = InterviewTokenService.encode('invite', interview.id)
         const organization = await job.related('organization').query().first()
         const appBaseUrl = process.env.APP_URL?.replace(/\/$/, '') ?? ''
-        await Mailer.sendInterviewInvitation({
+        await dispatchEmailJob(SendInterviewInvitationEmail, {
           to: candidate.email,
           candidateName:
             `${candidate.firstName ?? ''} ${candidate.lastName ?? ''}`.trim() || candidate.email,
@@ -174,7 +178,7 @@ export default class InterviewsController {
           timeZone: organization?.timezone ?? 'Africa/Douala',
           meetingOrLocation: interview.meetingUrl ?? interview.location ?? null,
           appBaseUrl,
-          confirmToken,
+          encryptedConfirmToken: encryptEmailSecret(confirmToken),
         })
       }
     }
@@ -236,7 +240,7 @@ export default class InterviewsController {
     const organization = await job.related('organization').query().first()
     const appBaseUrl = process.env.APP_URL?.replace(/\/$/, '') ?? ''
 
-    await Mailer.sendSlotRequest({
+    await dispatchEmailJob(SendSlotRequestEmail, {
       to: candidate.email,
       candidateName:
         `${candidate.firstName ?? ''} ${candidate.lastName ?? ''}`.trim() || candidate.email,
@@ -248,7 +252,7 @@ export default class InterviewsController {
       periodStartIso: `${payload.periodStart}T00:00:00`,
       periodEndIso: `${payload.periodEnd}T23:59:59`,
       appBaseUrl,
-      token,
+      encryptedToken: encryptEmailSecret(token),
     })
 
     return response.created(slotRequest)
@@ -278,11 +282,7 @@ export default class InterviewsController {
       .where('id', interview.applicationId)
       .select('job_id')
       .firstOrFail()
-    const canUpdate = await AccessScope.canOnJob(
-      user,
-      application.jobId,
-      'interviews.update'
-    )
+    const canUpdate = await AccessScope.canOnJob(user, application.jobId, 'interviews.update')
 
     // RBAC par poste via la matrice, règle ressource via le Bouncer :
     // un évaluateur ne peut intervenir que sur ses entretiens assignés,
@@ -336,7 +336,8 @@ export default class InterviewsController {
 
       if (payload.status !== undefined) interview.status = payload.status
       if (payload.assignedTo !== undefined) interview.assignedTo = payload.assignedTo
-      if (payload.scheduledAt !== undefined) interview.scheduledAt = DateTime.fromISO(payload.scheduledAt)
+      if (payload.scheduledAt !== undefined)
+        interview.scheduledAt = DateTime.fromISO(payload.scheduledAt)
       if (payload.duration !== undefined) interview.duration = payload.duration
       if (payload.type !== undefined) interview.type = payload.type
       if (payload.location !== undefined) interview.location = payload.location

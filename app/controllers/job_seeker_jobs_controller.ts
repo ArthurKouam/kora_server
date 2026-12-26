@@ -7,14 +7,16 @@ import CandidateSkill from '#models/candidate_skill'
 import Job from '#models/job'
 import JobSeekerDocument from '#models/job_seeker_document'
 import Organization from '#models/organization'
-import FileStorage, { UnsupportedFileTypeError } from '#services/file_storage'
+import FileStorage from '#services/file_storage'
+import {
+  deleteCandidateDocuments,
+  storeFormFileAnswers,
+  validateDocumentAnswers,
+} from '#services/application_documents'
 import { validateAnswers } from '#services/form_answers_validator'
 import CvParseService from '#services/cv_parse_service'
 import PlanService from '#services/plan_service'
-import {
-  jobSeekerApplyValidator,
-  jobSeekerJobIndexValidator,
-} from '#validators/job_seeker'
+import { jobSeekerApplyValidator, jobSeekerJobIndexValidator } from '#validators/job_seeker'
 import type { HttpContext } from '@adonisjs/core/http'
 import type { FieldDefinition } from '#types/forms'
 import drive from '@adonisjs/drive/services/main'
@@ -188,10 +190,7 @@ export default class JobSeekerJobsController {
 
     const payload = await request.validateUsing(jobSeekerApplyValidator, { data: rawData })
 
-    const job = await Job.query()
-      .where('id', params.jobId)
-      .where('status', 'published')
-      .first()
+    const job = await Job.query().where('id', params.jobId).where('status', 'published').first()
     if (!job) return response.notFound({ error: 'Job not found' })
 
     let formVersion = null
@@ -287,65 +286,30 @@ export default class JobSeekerJobsController {
     // ── Fichiers dynamiques du formulaire ──
     const uploadedDocumentIds: string[] = []
     if (multipart) {
-      for (const field of definition.fields) {
-        if (field.type !== 'file') continue
-        const file = request.file(`file_${field.id}`, {
-          size: '10mb',
-          extnames: ['pdf', 'doc', 'docx', 'odt', 'rtf', 'jpg', 'jpeg', 'png', 'webp'],
-        })
-        if (!file) continue
-        if (!file.isValid) {
-          await Promise.all(uploadedDocumentIds.map((id) => this.deleteDocument(id)))
-          return response.unprocessableEntity({
-            errors: { [field.id]: 'Fichier invalide ou trop volumineux.' },
-          })
-        }
-        try {
-          const stored = await FileStorage.store(file, 'application-documents', {
-            allowedMimeTypes: field.config?.accept,
-          })
-          const document = await CandidateDocument.create({
-            candidateId: candidate.id,
-            type: 'other',
-            name: stored.name,
-            filePath: stored.key,
-            mimeType: stored.mimeType,
-            fileSize: stored.size,
-          })
-          answers[field.id] = { documentId: document.id }
-          uploadedDocumentIds.push(document.id)
-        } catch (error) {
-          if (!(error instanceof UnsupportedFileTypeError)) throw error
-          await Promise.all(uploadedDocumentIds.map((id) => this.deleteDocument(id)))
-          return response.unprocessableEntity({
-            errors: {
-              [field.id]: 'Le contenu du fichier ne correspond pas à un format autorisé.',
-            },
-          })
-        }
+      const stored = await storeFormFileAnswers({
+        request,
+        definition,
+        candidateId: candidate.id,
+        answers,
+        uploadedDocumentIds,
+      })
+      if (!stored.ok) {
+        await deleteCandidateDocuments(uploadedDocumentIds)
+        return response.unprocessableEntity({ errors: stored.errors })
       }
     }
 
     const result = validateAnswers(definition, answers)
     if (!result.valid) {
-      await Promise.all(uploadedDocumentIds.map((id) => this.deleteDocument(id)))
+      await deleteCandidateDocuments(uploadedDocumentIds)
       return response.unprocessableEntity({ errors: result.errors })
     }
 
     // Vérification des fichiers référencés (appartenance + non-utilisés)
-    for (const field of definition.fields) {
-      if (field.type !== 'file') continue
-      const answer = answers[field.id] as { documentId?: string } | undefined
-      if (!answer?.documentId) continue
-      const document = await CandidateDocument.find(answer.documentId)
-      if (
-        !document ||
-        document.candidateId !== candidate.id ||
-        document.applicationId !== null
-      ) {
-        await Promise.all(uploadedDocumentIds.map((id) => this.deleteDocument(id)))
-        return response.unprocessableEntity({ errors: { [field.id]: 'Fichier invalide.' } })
-      }
+    const documentErrors = await validateDocumentAnswers(definition, answers, candidate.id)
+    if (documentErrors) {
+      await deleteCandidateDocuments(uploadedDocumentIds)
+      return response.unprocessableEntity({ errors: documentErrors })
     }
 
     // ── Snapshot + candidature (transaction) ──
@@ -370,12 +334,8 @@ export default class JobSeekerJobsController {
 
         // Snapshot du profil maître : le recruteur voit exactement ce qui a
         // été envoyé, même si le candidat modifie son profil ensuite.
-        await CandidateExperience.query({ client: trx })
-          .where('candidate_id', candidateId)
-          .delete()
-        await CandidateEducation.query({ client: trx })
-          .where('candidate_id', candidateId)
-          .delete()
+        await CandidateExperience.query({ client: trx }).where('candidate_id', candidateId).delete()
+        await CandidateEducation.query({ client: trx }).where('candidate_id', candidateId).delete()
         await CandidateSkill.query({ client: trx }).where('candidate_id', candidateId).delete()
 
         const experiences = await jobSeeker.related('experiences').query()
@@ -474,16 +434,9 @@ export default class JobSeekerJobsController {
     } catch (error) {
       // Nettoyage best-effort : la transaction a annulé les lignes, pas les
       // fichiers déjà écrits sur le disque.
-      await Promise.all(uploadedDocumentIds.map((id) => this.deleteDocument(id)))
+      await deleteCandidateDocuments(uploadedDocumentIds)
       if (snapshotCvKey) await FileStorage.delete(snapshotCvKey).catch(() => {})
       throw error
     }
-  }
-
-  private async deleteDocument(id: string): Promise<void> {
-    const document = await CandidateDocument.find(id)
-    if (!document) return
-    await FileStorage.delete(document.filePath).catch(() => {})
-    await document.delete()
   }
 }

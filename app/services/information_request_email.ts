@@ -1,14 +1,7 @@
 import Email from '#models/email'
 import mail from '@adonisjs/mail/services/main'
 import { DateTime } from 'luxon'
-
-function escapeHtml(value: string): string {
-  return value.replace(
-    /[&<>'"]/g,
-    (character) =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;' })[character]!
-  )
-}
+import { escapeHtml } from '#services/email_utils'
 
 interface AuditedEmail {
   to: string

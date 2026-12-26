@@ -1,6 +1,9 @@
 import JobSeeker from '#models/job_seeker'
 import JobSeekerProfile from '#models/job_seeker_profile'
-import Mailer from '#services/mailer'
+import SendJobSeekerPasswordResetEmail from '#jobs/send_job_seeker_password_reset_email'
+import SendJobSeekerVerificationEmail from '#jobs/send_job_seeker_verification_email'
+import { dispatchEmailJob } from '#services/email_dispatch'
+import { encryptEmailSecret } from '#services/email_job_secrets'
 import {
   EMAIL_VERIFICATION_TTL_HOURS,
   PASSWORD_RESET_TTL_MINUTES,
@@ -51,10 +54,12 @@ export default class JobSeekerAuthController {
     })
 
     const token = await issueVerificationToken(jobSeeker.id)
-    await Mailer.sendJobSeekerVerification({
+    await dispatchEmailJob(SendJobSeekerVerificationEmail, {
       to: email,
       firstName: payload.firstName,
-      verificationUrl: frontendUrl(`/candidat/verifier-email?token=${encodeURIComponent(token)}`),
+      encryptedVerificationUrl: encryptEmailSecret(
+        frontendUrl(`/candidat/verifier-email?token=${encodeURIComponent(token)}`)
+      ),
       expiresInHours: EMAIL_VERIFICATION_TTL_HOURS,
     })
 
@@ -162,10 +167,12 @@ export default class JobSeekerAuthController {
     if (jobSeeker && jobSeeker.emailVerifiedAt === null && jobSeeker.status === 'active') {
       await jobSeeker.load('profile')
       const token = await issueVerificationToken(jobSeeker.id)
-      await Mailer.sendJobSeekerVerification({
+      await dispatchEmailJob(SendJobSeekerVerificationEmail, {
         to: jobSeeker.email,
         firstName: jobSeeker.profile?.firstName ?? null,
-        verificationUrl: frontendUrl(`/candidat/verifier-email?token=${encodeURIComponent(token)}`),
+        encryptedVerificationUrl: encryptEmailSecret(
+          frontendUrl(`/candidat/verifier-email?token=${encodeURIComponent(token)}`)
+        ),
         expiresInHours: EMAIL_VERIFICATION_TTL_HOURS,
       })
     }
@@ -187,11 +194,11 @@ export default class JobSeekerAuthController {
       try {
         await jobSeeker.load('profile')
         const token = await issuePasswordResetToken(jobSeeker.id, request.ip())
-        await Mailer.sendJobSeekerPasswordReset({
+        await dispatchEmailJob(SendJobSeekerPasswordResetEmail, {
           to: jobSeeker.email,
           firstName: jobSeeker.profile?.firstName ?? null,
-          resetUrl: frontendUrl(
-            `/candidat/reinitialiser-mot-de-passe?token=${encodeURIComponent(token)}`
+          encryptedResetUrl: encryptEmailSecret(
+            frontendUrl(`/candidat/reinitialiser-mot-de-passe?token=${encodeURIComponent(token)}`)
           ),
           expiresInMinutes: PASSWORD_RESET_TTL_MINUTES,
         })

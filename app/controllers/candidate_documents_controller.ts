@@ -2,12 +2,11 @@ import type { HttpContext } from '@adonisjs/core/http'
 import Candidate from '#models/candidate'
 import CandidateDocument from '#models/candidate_document'
 import CvParse from '#models/cv_parse'
-import Organization from '#models/organization'
-import User from '#models/user'
 import FileStorage, { UnsupportedFileTypeError } from '#services/file_storage'
 import CvParseService from '#services/cv_parse_service'
 import type { CvParseResult } from '#services/cv_parser_service'
 import { cvParseApplyValidator } from '#validators/cv_parse'
+import { organizationForUser } from '#services/request_scope'
 
 const ALLOWED_MIME_TYPES = [
   'application/pdf',
@@ -44,11 +43,6 @@ function serializeParse(document: CandidateDocument, parse: CvParse | null) {
 }
 
 export default class CandidateDocumentsController {
-  private async requireOrganization(user: User): Promise<Organization | null> {
-    if (!user.organizationId) return null
-    return Organization.find(user.organizationId)
-  }
-
   private async loadDocument(
     organizationId: string,
     candidateId: string,
@@ -64,7 +58,7 @@ export default class CandidateDocumentsController {
   /** POST /dashboard/candidates/:id/documents - téléverse un CV d'un candidat existant. */
   async store({ auth, params, request, response }: HttpContext) {
     const user = auth.use('web').getUserOrFail()
-    const organization = await this.requireOrganization(user)
+    const organization = await organizationForUser(user)
     if (!organization) {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
@@ -73,7 +67,10 @@ export default class CandidateDocumentsController {
       .where('organization_id', organization.id)
       .firstOrFail()
 
-    const file = request.file('cv', { size: '10mb', extnames: ['pdf', 'doc', 'docx', 'odt', 'rtf'] })
+    const file = request.file('cv', {
+      size: '10mb',
+      extnames: ['pdf', 'doc', 'docx', 'odt', 'rtf'],
+    })
     if (!file) {
       return response.unprocessableEntity({ errors: { cv: 'Aucun fichier reçu.' } })
     }
@@ -113,15 +110,11 @@ export default class CandidateDocumentsController {
   /** GET /dashboard/candidates/:id/documents/:documentId/parse - statut de l'analyse. */
   async getParse({ auth, params, response }: HttpContext) {
     const user = auth.use('web').getUserOrFail()
-    const organization = await this.requireOrganization(user)
+    const organization = await organizationForUser(user)
     if (!organization) {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
-    const document = await this.loadDocument(
-      organization.id,
-      params.id,
-      params.documentId
-    )
+    const document = await this.loadDocument(organization.id, params.id, params.documentId)
     const parse = document.cvParseId ? await CvParse.findBy('id', document.cvParseId) : null
 
     return response.ok({
@@ -133,15 +126,11 @@ export default class CandidateDocumentsController {
   /** POST /dashboard/candidates/:id/documents/:documentId/parse - (re)déclenche l'analyse. */
   async parse({ auth, params, response }: HttpContext) {
     const user = auth.use('web').getUserOrFail()
-    const organization = await this.requireOrganization(user)
+    const organization = await organizationForUser(user)
     if (!organization) {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
-    const document = await this.loadDocument(
-      organization.id,
-      params.id,
-      params.documentId
-    )
+    const document = await this.loadDocument(organization.id, params.id, params.documentId)
     const outcome = await CvParseService.start(document.id)
 
     const body = serializeParse(document, outcome.parse)
@@ -154,7 +143,7 @@ export default class CandidateDocumentsController {
   /** POST /dashboard/candidates/:id/documents/:documentId/parse/apply - applique un résultat revisité. */
   async applyParsedData({ auth, params, request, response }: HttpContext) {
     const user = auth.use('web').getUserOrFail()
-    const organization = await this.requireOrganization(user)
+    const organization = await organizationForUser(user)
     if (!organization) {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }

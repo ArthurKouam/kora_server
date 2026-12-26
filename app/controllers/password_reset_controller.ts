@@ -1,6 +1,8 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import env from '#start/env'
-import Mailer from '#services/mailer'
+import SendPasswordResetEmail from '#jobs/send_password_reset_email'
+import { dispatchEmailJob } from '#services/email_dispatch'
+import { encryptEmailSecret } from '#services/email_job_secrets'
 import {
   findPasswordResetToken,
   PASSWORD_RESET_TTL_MINUTES,
@@ -40,10 +42,10 @@ export default class PasswordResetController {
       const frontendUrl = env.get('FRONTEND_URL').replace(/\/$/, '')
 
       // Un échec d'envoi ne doit pas faire échouer la requête.
-      await Mailer.sendPasswordReset({
+      await dispatchEmailJob(SendPasswordResetEmail, {
         to: requested.email,
         firstName: requested.firstName,
-        resetUrl: `${frontendUrl}/reset-password/${requested.token}`,
+        encryptedResetUrl: encryptEmailSecret(`${frontendUrl}/reset-password/${requested.token}`),
         expiresInMinutes: PASSWORD_RESET_TTL_MINUTES,
         organizationId: requested.organizationId,
       })
