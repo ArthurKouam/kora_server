@@ -334,6 +334,9 @@ router
             router
               .put('members/:id/role', [controllers.TeamInvitations, 'updateMemberRole'])
               .use(middleware.permission({ permission: ['team.invite'] }))
+            router
+              .delete('members/:id', [controllers.TeamInvitations, 'removeMember'])
+              .use(middleware.permission({ permission: ['team.invite'] }))
           })
           .prefix('team')
 
@@ -512,6 +515,28 @@ router
           ])
 
         /**
+         * Équipe du poste : responsable et évaluateurs.
+         * Le contrôleur applique les règles fines (gestion par rôle
+         * d'organisation ou par responsable du poste).
+         */
+        router.get('jobs/:id/members', [controllers.JobMembers, 'index'])
+        router
+          .post('jobs/:id/members', [controllers.JobMembers, 'upsert'])
+          .as('job_members.assign')
+          .use(middleware.activeSubscription({ write: ['team.invite'] }))
+        router
+          .put('jobs/:id/members/:userId', [controllers.JobMembers, 'upsert'])
+          .as('job_members.replace')
+          .use(middleware.activeSubscription({ write: ['team.invite'] }))
+        router
+          .patch('jobs/:id/members/:userId', [controllers.JobMembers, 'upsert'])
+          .as('job_members.update')
+          .use(middleware.activeSubscription({ write: ['team.invite'] }))
+        router
+          .delete('jobs/:id/members/:userId', [controllers.JobMembers, 'destroy'])
+          .use(middleware.activeSubscription({ write: ['team.invite'] }))
+
+        /**
          * Évaluations (dossier de candidature et entretiens). Le RBAC est
          * appliqué dans le contrôleur : un interviewer ne peut noter que
          * l'entretien qui lui est assigné (Bouncer InterviewPolicy).
@@ -591,6 +616,12 @@ router
               .use([
                 middleware.permission({ permission: ['jobs.update'] }),
                 middleware.activeSubscription({ write: ['jobs.update'] }),
+              ])
+            router
+              .post('/:id/publish', [controllers.Jobs, 'publish'])
+              .use([
+                middleware.permission({ permission: ['jobs.publish'] }),
+                middleware.activeSubscription({ write: ['jobs.publish'] }),
               ])
             router
               .delete('/:id', [controllers.Jobs, 'destroy'])

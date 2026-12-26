@@ -4,8 +4,14 @@ import Job from '#models/job'
 import JobFormVersion from '#models/job_form_version'
 import JobStatusHistory from '#models/job_status_history'
 import Organization from '#models/organization'
+import User from '#models/user'
+import JobMember from '#models/job_member'
 import AuditLogService from '#services/audit_log_service'
 import PlanService from '#services/plan_service'
+import AccessScope from '#services/access_scope'
+import JobMemberService from '#services/job_member_service'
+import JobSkillService from '#services/job_skill_service'
+import { isUuid } from '#services/authorization'
 import { createJobValidator, updateJobValidator } from '#validators/job'
 import { DateTime } from 'luxon'
 
@@ -40,6 +46,15 @@ function normalizeJobPayload<
 }
 
 export default class JobsController {
+  private serializeJob(job: Job, canViewSalary: boolean) {
+    const data = job.serialize() as Record<string, unknown>
+    if (!canViewSalary) {
+      delete data.salaryMin
+      delete data.salaryMax
+      delete data.salaryCurrency
+    }
+    return data
+  }
   /**
    * Publie le brouillon de formulaire d'un poste qui vient d'être publié.
    *
@@ -82,10 +97,13 @@ export default class JobsController {
     }
 
     const { page = 1, limit = 20, status, search } = request.qs()
+    const accessibleIds = await AccessScope.jobIds(user, 'jobs.read')
 
     const query = Job.query()
       .where('organization_id', user.organizationId)
+      .whereIn('id', accessibleIds)
       .orderBy('created_at', 'desc')
+    if (accessibleIds.length === 0) query.whereRaw('1 = 0')
 
     if (status) {
       await query.where('status', status)
@@ -115,20 +133,25 @@ export default class JobsController {
       countsByJob.set(row.job_id, counts)
     }
 
-    const data = jobs.all().map((job) => {
-      const stored = countsByJob.get(job.id) ?? {}
-      const byStatus = Object.fromEntries(
-        PIPELINE_STATUSES.map((status) => [status, stored[status] ?? 0])
-      ) as Record<string, number>
+    const data = await Promise.all(
+      jobs.all().map(async (job) => {
+        const stored = countsByJob.get(job.id) ?? {}
+        const byStatus = Object.fromEntries(
+          PIPELINE_STATUSES.map((status) => [status, stored[status] ?? 0])
+        ) as Record<string, number>
 
-      return {
-        ...job.serialize(),
-        pipeline: {
-          total: Object.values(byStatus).reduce((sum, count) => sum + count, 0),
-          byStatus,
-        },
-      }
-    })
+        return {
+          ...this.serializeJob(
+            job,
+            await AccessScope.canOnJob(user, job.id, 'applications.view_salary')
+          ),
+          pipeline: {
+            total: Object.values(byStatus).reduce((sum, count) => sum + count, 0),
+            byStatus,
+          },
+        }
+      })
+    )
 
     return response.ok({ data, meta: jobs.getMeta() })
   }
@@ -158,20 +181,109 @@ export default class JobsController {
       return response.paymentRequired({ error: quotaError, code: 'job_quota_reached' })
     }
 
-    const job = await Job.create({
-      ...normalizeJobPayload(payload),
-      organizationId: user.organizationId,
-      createdBy: user.id,
-      // Si status n'est pas fourni, on met 'draft' par défaut
-      status: payload.status || 'draft',
-      // Si published_at n'est pas fourni et status est 'published', on met la date actuelle
-      publishedAt: payload.status === 'published' ? DateTime.now() : null,
+    const canPublish = await AccessScope.hasOrgPermission(user, 'jobs.publish')
+    const isOrganizationManager = await JobMemberService.isOrganizationManager(user)
+    const { team, skills, ...jobPayload } = payload
+    const isPublished = canPublish && payload.status === 'published'
+    const status = isPublished ? 'published' : 'draft'
+
+    // Équipe initiale : réservée aux gestionnaires d'organisation ; pour les
+    // autres, le créateur devient responsable du poste.
+    let managerId = user.id
+    let managerDescription: string | null = null
+    const evaluatorEntries: Array<{ userId: string; description: string | null }> = []
+
+    if (isOrganizationManager && team && team.length > 0) {
+      const userIds = team.map((entry) => entry.userId)
+      if (new Set(userIds).size !== userIds.length) {
+        return response.unprocessableEntity({
+          error: "Un membre de l'équipe ne peut être assigné qu'une seule fois.",
+        })
+      }
+      if (team.filter((entry) => entry.role === 'manager').length > 1) {
+        return response.unprocessableEntity({
+          error: 'Un poste ne peut avoir qu’un seul responsable.',
+        })
+      }
+      const organizationUsers = await User.query()
+        .where('organization_id', user.organizationId)
+        .whereIn('id', userIds)
+      if (organizationUsers.length !== userIds.length) {
+        return response.unprocessableEntity({
+          error: "Un membre de l'équipe n'appartient pas à l'organisation.",
+        })
+      }
+
+      const managerEntry = team.find((entry) => entry.role === 'manager')
+      if (managerEntry) {
+        managerId = managerEntry.userId
+        managerDescription = managerEntry.description ?? null
+      }
+
+      const seenEvaluators = new Set<string>()
+      for (const entry of team) {
+        if (entry.role !== 'evaluator' || entry.userId === managerId) continue
+        if (seenEvaluators.has(entry.userId)) continue
+        seenEvaluators.add(entry.userId)
+        evaluatorEntries.push({
+          userId: entry.userId,
+          description: entry.description ?? null,
+        })
+      }
+    }
+
+    const job = await db.transaction(async (trx) => {
+      const created = await Job.create(
+        {
+          ...normalizeJobPayload(jobPayload),
+          organizationId: user.organizationId!,
+          createdBy: user.id,
+          status,
+          publishedAt: isPublished ? DateTime.now() : null,
+        },
+        { client: trx }
+      )
+
+      const jobRoles = await JobMemberService.ensureJobRoles(user.organizationId!, trx)
+      const managerRole = jobRoles.get('manager')!
+      const evaluatorRole = jobRoles.get('evaluator')!
+
+      await JobMember.create(
+        {
+          organizationId: user.organizationId!,
+          jobId: created.id,
+          userId: managerId,
+          roleId: managerRole.id,
+          description: managerDescription,
+        },
+        { client: trx }
+      )
+
+      for (const evaluator of evaluatorEntries) {
+        await JobMember.create(
+          {
+            organizationId: user.organizationId!,
+            jobId: created.id,
+            userId: evaluator.userId,
+            roleId: evaluatorRole.id,
+            description: evaluator.description,
+          },
+          { client: trx }
+        )
+      }
+
+      return created
     })
+
+    if (Array.isArray(skills)) {
+      await JobSkillService.sync(job.id, skills)
+    }
 
     await this.publishDraftFormIfNeeded(job)
 
     await job.load('organization')
     await job.load('user')
+    await job.load('skills', (skillsQuery) => skillsQuery.preload('skill'))
 
     await AuditLogService.record({
       organizationId: organization.id,
@@ -199,19 +311,24 @@ export default class JobsController {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
 
-    const job = await Job.query()
-      .where('id', params.id)
-      .andWhere('organization_id', user.organizationId)
-      .firstOrFail()
+    const job = await AccessScope.scopedJob(user, String(params.id), 'jobs.read')
+    if (!job) return response.notFound({ error: 'Job not found' })
 
     await job.load('organization')
     await job.load('user')
-    await job.load('skills')
-    await job.load('applications', (applicationsQuery) =>
-      applicationsQuery.preload('candidate').orderBy('applied_at', 'desc')
-    )
+    await job.load('skills', (skillsQuery) => skillsQuery.preload('skill'))
+    if (await AccessScope.canOnJob(user, job.id, 'applications.read')) {
+      await job.load('applications', (applicationsQuery) =>
+        applicationsQuery.preload('candidate').orderBy('applied_at', 'desc')
+      )
+    }
 
-    return response.ok(job)
+    return response.ok(
+      this.serializeJob(
+        job,
+        await AccessScope.canOnJob(user, job.id, 'applications.view_salary')
+      )
+    )
   }
 
   /**
@@ -226,18 +343,26 @@ export default class JobsController {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
 
-    const job = await Job.query()
-      .where('id', params.id)
-      .andWhere('organization_id', user.organizationId)
-      .firstOrFail()
+    const job = await AccessScope.scopedJob(user, String(params.id), 'jobs.update')
+    if (!job) return response.notFound({ error: 'Job not found' })
 
     const payload = await request.validateUsing(updateJobValidator)
 
     const previousStatus = job.status
     const willPublish = payload.status === 'published' && !job.publishedAt
+    const publishesJob = payload.status === 'published' && previousStatus !== 'published'
+
+    // La publication (y compris republier une offre en pause ou clôturée) exige
+    // la permission `jobs.publish` sur ce poste : un Responsable de poste peut
+    // modifier l'offre, mais pas la publier.
+    if (publishesJob && !(await AccessScope.canOnJob(user, job.id, 'jobs.publish'))) {
+      return response.forbidden({
+        error: 'Permission jobs.publish requise pour publier ce poste.',
+      })
+    }
 
     // `status` ne peut jamais être null en base : on ignore une valeur nulle
-    const { status, ...rest } = normalizeJobPayload(payload)
+    const { status, skills, ...rest } = normalizeJobPayload(payload)
     job.merge(rest)
     if (status !== null && status !== undefined) {
       job.status = status as typeof job.status
@@ -249,6 +374,10 @@ export default class JobsController {
     }
 
     await job.save()
+
+    if (Array.isArray(skills)) {
+      await JobSkillService.sync(job.id, skills)
+    }
 
     await this.publishDraftFormIfNeeded(job)
 
@@ -265,6 +394,7 @@ export default class JobsController {
 
     await job.load('organization')
     await job.load('user')
+    await job.load('skills', (skillsQuery) => skillsQuery.preload('skill'))
 
     await AuditLogService.record({
       organizationId: user.organizationId,
@@ -285,7 +415,78 @@ export default class JobsController {
       request,
     })
 
-    return response.ok(job)
+    return response.ok(
+      this.serializeJob(
+        job,
+        await AccessScope.canOnJob(user, job.id, 'applications.view_salary')
+      )
+    )
+  }
+
+  /**
+   * POST /jobs/:id/publish
+   * Passe un poste au statut publié. Permission `jobs.publish` requise sur ce
+   * poste (rôle d'organisation ou rôle de poste qui la porte).
+   */
+  async publish({ auth, params, response, request }: HttpContext) {
+    const user = auth.use('web').getUserOrFail()
+    await user.load('organization')
+
+    if (!user.organizationId) {
+      return response.forbidden({ error: 'User does not belong to any organization' })
+    }
+
+    const jobId = String(params.id)
+    if (!isUuid(jobId)) return response.notFound({ error: 'Job not found' })
+
+    const job = await AccessScope.scopedJob(user, jobId, 'jobs.publish')
+    if (!job) {
+      const exists = await Job.query()
+        .where('id', jobId)
+        .where('organization_id', user.organizationId)
+        .first()
+      if (exists) {
+        return response.forbidden({ error: 'Permission jobs.publish requise pour publier ce poste.' })
+      }
+      return response.notFound({ error: 'Job not found' })
+    }
+
+    const previousStatus = job.status
+    job.status = 'published'
+    if (!job.publishedAt) job.publishedAt = DateTime.now()
+    await job.save()
+
+    await this.publishDraftFormIfNeeded(job)
+
+    if (previousStatus !== 'published') {
+      await JobStatusHistory.create({
+        jobId: job.id,
+        fromStatus: previousStatus,
+        toStatus: 'published',
+        changedByType: 'user',
+        changedByUserId: user.id,
+      })
+    }
+
+    await AuditLogService.record({
+      organizationId: user.organizationId,
+      actor: user,
+      action: 'job.published',
+      resourceType: 'job',
+      resourceId: job.id,
+      description: `Poste « ${job.title} » publié (statut ${previousStatus} → published)`,
+      metadata: { title: job.title, previousStatus, status: job.status },
+      request,
+    })
+
+    await job.load('organization')
+    await job.load('user')
+    return response.ok(
+      this.serializeJob(
+        job,
+        await AccessScope.canOnJob(user, job.id, 'applications.view_salary')
+      )
+    )
   }
 
   /**
@@ -300,10 +501,8 @@ export default class JobsController {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
 
-    const job = await Job.query()
-      .where('id', params.id)
-      .andWhere('organization_id', user.organizationId)
-      .firstOrFail()
+    const job = await AccessScope.scopedJob(user, String(params.id), 'jobs.delete')
+    if (!job) return response.notFound({ error: 'Job not found' })
 
     await job.delete()
 

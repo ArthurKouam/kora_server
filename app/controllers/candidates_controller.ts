@@ -3,6 +3,7 @@ import Candidate from '#models/candidate'
 import Job from '#models/job'
 import TalentPoolEntry from '#models/talent_pool_entry'
 import { candidateIndexValidator } from '#validators/candidate'
+import AccessScope from '#services/access_scope'
 
 /** Une candidature dans l'un de ces statuts n'est plus « en cours ». */
 const TERMINAL_APPLICATION_STATUSES = ['hired', 'rejected', 'withdrawn']
@@ -33,10 +34,32 @@ export default class CandidatesController {
     const search = payload.search ?? null
     const jobId = payload.jobId ?? null
 
+    const accessibleJobIds = await AccessScope.jobIds(user, 'candidates.read')
+    const canReadPool = await AccessScope.hasOrgPermission(user, 'talent_pool.read')
+    if (accessibleJobIds.length === 0) {
+      return response.ok({
+        data: [],
+        meta: {
+          total: 0,
+          perPage: limit,
+          currentPage: page,
+          lastPage: 1,
+          filters: { jobs: [], locations: [] },
+        },
+      })
+    }
+    if (payload.filter === 'pool' && !canReadPool) {
+      return response.forbidden({ error: 'Insufficient permissions' })
+    }
+
     const query = Candidate.query()
       .where('organization_id', organizationId)
+      .whereHas('applications', (applicationsQuery) =>
+        applicationsQuery.whereIn('job_id', accessibleJobIds)
+      )
       .preload('applications', (applicationsQuery) =>
         applicationsQuery
+          .whereIn('job_id', accessibleJobIds)
           .preload('job', (jobsQuery) => jobsQuery.select('id', 'title'))
           .orderBy('updated_at', 'desc')
       )
@@ -65,9 +88,13 @@ export default class CandidatesController {
     }
 
     if (jobId) {
-      query.whereHas('applications', (applicationsQuery) => {
-        applicationsQuery.where('job_id', jobId)
-      })
+      if (!accessibleJobIds.includes(jobId)) {
+        query.whereRaw('1 = 0')
+      } else {
+        query.whereHas('applications', (applicationsQuery) => {
+          applicationsQuery.where('job_id', jobId)
+        })
+      }
     }
 
     if (payload.city) {
@@ -87,6 +114,7 @@ export default class CandidatesController {
        * si sa fiche n'a pas été modifiée.
        */
       const direction = sort === 'last_activity_asc' ? 'asc' : 'desc'
+      const placeholders = accessibleJobIds.map(() => '?').join(', ')
       query.orderByRaw(
         `(
           SELECT MAX(COALESCE(applications.updated_at, applications.applied_at))
@@ -94,8 +122,9 @@ export default class CandidatesController {
           INNER JOIN jobs ON jobs.id = applications.job_id
           WHERE applications.candidate_id = candidates.id
             AND jobs.organization_id = ?
+            AND applications.job_id IN (${placeholders})
         ) ${direction}`,
-        [organizationId]
+        [organizationId, ...accessibleJobIds]
       )
     }
 
@@ -103,10 +132,14 @@ export default class CandidatesController {
       query.paginate(page, limit),
       Job.query()
         .where('organization_id', organizationId)
+        .whereIn('id', accessibleJobIds)
         .select('id', 'title')
         .orderBy('title', 'asc'),
       Candidate.query()
         .where('organization_id', organizationId)
+        .whereHas('applications', (applicationsQuery) =>
+          applicationsQuery.whereIn('job_id', accessibleJobIds)
+        )
         .where((candidatesQuery) => {
           candidatesQuery.whereNotNull('city').orWhereNotNull('country')
         })
@@ -174,27 +207,51 @@ export default class CandidatesController {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
 
+    const accessibleJobIds = await AccessScope.jobIds(user, 'candidates.read')
+    if (accessibleJobIds.length === 0) {
+      return response.notFound({ error: 'Candidate not found' })
+    }
+    const canReadPool = await AccessScope.hasOrgPermission(user, 'talent_pool.read')
+
     const candidate = await Candidate.query()
       .where('id', params.id)
       .where('organization_id', organizationId)
+      .whereHas('applications', (applicationsQuery) =>
+        applicationsQuery.whereIn('job_id', accessibleJobIds)
+      )
       .preload('documents', (documentsQuery) =>
-        documentsQuery.preload('cvParse').orderBy('created_at', 'asc')
+        documentsQuery
+          .where((documentsSubQuery) => {
+            documentsSubQuery
+              .whereNull('application_id')
+              .orWhereHas('application', (applicationQuery) =>
+                applicationQuery.whereIn('job_id', accessibleJobIds)
+              )
+          })
+          .preload('cvParse')
+          .orderBy('created_at', 'asc')
       )
       .preload('experiences')
       .preload('educations')
       .preload('skills', (skillsQuery) => skillsQuery.preload('skill'))
       .preload('applications', (applicationsQuery) =>
-        applicationsQuery.preload('job').preload('cvDocument').orderBy('applied_at', 'desc')
+        applicationsQuery
+          .whereIn('job_id', accessibleJobIds)
+          .preload('job')
+          .preload('cvDocument')
+          .orderBy('applied_at', 'desc')
       )
       .firstOrFail()
 
     // Le bouton « Ajouter au vivier » de la fiche candidat est désactivé si le
     // candidat y figure déjà - même contrat que le détail d'une candidature.
-    const poolEntry = await TalentPoolEntry.query()
-      .where('organization_id', organizationId)
-      .where('candidate_id', candidate.id)
-      .select('id', 'status')
-      .first()
+    const poolEntry = canReadPool
+      ? await TalentPoolEntry.query()
+          .where('organization_id', organizationId)
+          .where('candidate_id', candidate.id)
+          .select('id', 'status')
+          .first()
+      : null
 
     const documents = candidate.documents.map((document) => ({
       ...document.serialize(),
@@ -206,7 +263,9 @@ export default class CandidatesController {
     return response.ok({
       ...candidate.serialize(),
       documents,
-      talentPool: poolEntry ? { id: poolEntry.id, status: poolEntry.status } : null,
+      ...(canReadPool
+        ? { talentPool: poolEntry ? { id: poolEntry.id, status: poolEntry.status } : null }
+        : {}),
     })
   }
 }

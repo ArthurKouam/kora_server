@@ -12,7 +12,8 @@ import {
 import type { HttpContext } from '@adonisjs/core/http'
 import InterviewPolicy from '#policies/interview_policy'
 import AuditLogService from '#services/audit_log_service'
-import { can } from '#services/authorization'
+import { accessibleJobIdsForAny } from '#services/authorization'
+import AccessScope from '#services/access_scope'
 import { DateTime } from 'luxon'
 
 export default class InterviewsController {
@@ -28,10 +29,19 @@ export default class InterviewsController {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
 
+    const accessibleJobIds = await accessibleJobIdsForAny(
+      user,
+      ['interviews.feedback', 'interviews.update'],
+      organizationId
+    )
+    if (accessibleJobIds.length === 0) {
+      return response.ok([])
+    }
     const interviews = await Interview.query()
       .join('applications', 'applications.id', 'interviews.application_id')
       .join('jobs', 'jobs.id', 'applications.job_id')
       .where('jobs.organization_id', organizationId)
+      .whereIn('jobs.id', accessibleJobIds)
       .preload('application', (applicationsQuery) =>
         applicationsQuery.preload('candidate').preload('job')
       )
@@ -43,15 +53,13 @@ export default class InterviewsController {
     return response.ok(interviews)
   }
 
-  private async scopedApplication(auth: HttpContext['auth'], applicationId: string) {
+  private async scopedApplication(
+    auth: HttpContext['auth'],
+    applicationId: string,
+    permission: 'applications.read' | 'interviews.schedule'
+  ) {
     const user = auth.use('web').getUserOrFail()
-    const organizationId = user.organizationId
-    if (!organizationId) return null
-
-    return Application.query()
-      .where('id', applicationId)
-      .andWhereHas('job', (jobsQuery) => jobsQuery.where('organization_id', organizationId))
-      .first()
+    return AccessScope.scopedApplication(user, applicationId, permission)
   }
 
   /**
@@ -92,7 +100,7 @@ export default class InterviewsController {
    * GET /applications/:id/interviews
    */
   async indexForApplication({ auth, params, response }: HttpContext) {
-    const application = await this.scopedApplication(auth, String(params.id))
+    const application = await this.scopedApplication(auth, String(params.id), 'applications.read')
     if (!application) return response.notFound({ error: 'Application not found' })
 
     const interviews = await Interview.query()
@@ -110,7 +118,7 @@ export default class InterviewsController {
    * POST /applications/:id/interviews - planifie un entretien.
    */
   async store({ auth, params, request, response }: HttpContext) {
-    const application = await this.scopedApplication(auth, String(params.id))
+    const application = await this.scopedApplication(auth, String(params.id), 'interviews.schedule')
     if (!application) return response.notFound({ error: 'Application not found' })
 
     const user = auth.use('web').getUserOrFail()
@@ -199,7 +207,7 @@ export default class InterviewsController {
    * Demande au candidat de choisir N créneaux dans une période donnée.
    */
   async requestSlots({ auth, params, request, response }: HttpContext) {
-    const application = await this.scopedApplication(auth, String(params.id))
+    const application = await this.scopedApplication(auth, String(params.id), 'interviews.schedule')
     if (!application) return response.notFound({ error: 'Application not found' })
 
     const payload = await request.validateUsing(createSlotRequestValidator)
@@ -266,12 +274,21 @@ export default class InterviewsController {
     if (!interview) return response.notFound({ error: 'Interview not found' })
 
     const payload = await request.validateUsing(updateInterviewValidator)
+    const application = await Application.query()
+      .where('id', interview.applicationId)
+      .select('job_id')
+      .firstOrFail()
+    const canUpdate = await AccessScope.canOnJob(
+      user,
+      application.jobId,
+      'interviews.update'
+    )
 
-    // RBAC global via la matrice, règle ressource via le Bouncer :
-    // un interviewer ne peut intervenir que sur ses entretiens assignés,
+    // RBAC par poste via la matrice, règle ressource via le Bouncer :
+    // un évaluateur ne peut intervenir que sur ses entretiens assignés,
     // et uniquement pour y déposer son feedback (notes).
     let notesOnly = false
-    if (await can(user, 'interviews.update')) {
+    if (canUpdate) {
       await bouncer.with(InterviewPolicy).authorize('update', interview)
     } else {
       await bouncer.with(InterviewPolicy).authorize('updateFeedback', interview)
@@ -294,7 +311,7 @@ export default class InterviewsController {
       const attempted = forbiddenKeys.filter((key) => payload[key] !== undefined)
       if (attempted.length > 0) {
         return response.forbidden({
-          error: 'Un interviewer ne peut modifier que ses notes d’entretien.',
+          error: 'Un évaluateur ne peut modifier que ses notes d’entretien.',
         })
       }
     }

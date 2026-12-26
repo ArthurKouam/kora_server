@@ -13,6 +13,9 @@ import {
   maskTeamInvitationEmail,
 } from '#services/team_invitation_tokens'
 import UserTransformer from '#transformers/user_transformer'
+import User from '#models/user'
+import JobMember from '#models/job_member'
+import db from '@adonisjs/lucid/services/db'
 import type { HttpContext } from '@adonisjs/core/http'
 
 function hasOnlyKeys(value: unknown, allowed: string[]): boolean {
@@ -293,20 +296,52 @@ export default class TeamInvitationsController {
     if (member.id === user.id) {
       return response.unprocessableEntity({ error: 'Vous ne pouvez pas modifier votre propre rôle.' })
     }
-    if (member.role === 'owner') {
-      return response.forbidden({ error: 'Le rôle du propriétaire ne peut pas être modifié.' })
-    }
     if (!(await can(user, 'team.invite'))) {
       return response.forbidden({ error: 'Insufficient permissions' })
     }
 
+    const isAdmin = user.role === 'admin'
+    if (isAdmin && member.role === 'owner') {
+      return response.forbidden({
+        error: 'Un administrateur ne peut pas modifier le rôle d’un propriétaire.',
+      })
+    }
+
     const payload = await request.validateUsing(updateTeamMemberRoleValidator)
-    const nextRole = await OrganizationRoleService.resolveAssignableRole(organization, payload.role)
+    const requestedRole = payload.role.trim()
+    if (isAdmin && requestedRole === 'owner') {
+      return response.forbidden({ error: 'Un administrateur ne peut pas attribuer le rôle de propriétaire.' })
+    }
+
+    // Le rôle de propriétaire ne s'attribue que par un propriétaire.
+    let nextRole: string | null
+    if (requestedRole === 'owner') {
+      if (user.role !== 'owner') {
+        return response.forbidden({ error: 'Seul un propriétaire peut attribuer ce rôle.' })
+      }
+      nextRole = 'owner'
+    } else {
+      nextRole = await OrganizationRoleService.resolveAssignableRole(organization, payload.role)
+    }
     if (!nextRole) {
       return response.unprocessableEntity({
         error: 'Rôle invalide pour votre forfait.',
         errors: [{ field: 'role', message: 'Rôle invalide pour votre forfait.' }],
       })
+    }
+
+    if (member.role === 'owner' && nextRole !== 'owner') {
+      const ownerCount = await User.query()
+        .where('organization_id', user.organizationId)
+        .where('role', 'owner')
+        .count('* as total')
+        .first()
+      if (Number((ownerCount as { total?: string | number } | null)?.total ?? 0) <= 1) {
+        return response.unprocessableEntity({
+          error: 'Le dernier propriétaire de l’organisation ne peut pas être rétrogradé.',
+          code: 'last_owner',
+        })
+      }
     }
 
     const previousRole = member.role
@@ -330,6 +365,73 @@ export default class TeamInvitationsController {
     }
     result.data = { ...result.data, roleLabel: labels.get(nextRole) ?? nextRole }
     return response.ok(result)
+  }
+
+  async removeMember({ auth, params, request, response }: HttpContext) {
+    if (!hasOnlyKeys(request.body(), [])) {
+      return response.unprocessableEntity({ error: 'Unexpected member fields' })
+    }
+    const user = auth.use('web').getUserOrFail()
+    if (!user.organizationId) {
+      return response.forbidden({ error: 'User does not belong to any organization' })
+    }
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(params.id))) {
+      return response.notFound({ error: 'Member not found' })
+    }
+    if (!(await can(user, 'team.invite'))) {
+      return response.forbidden({ error: 'Insufficient permissions' })
+    }
+    const member = await User.query()
+      .where('id', String(params.id))
+      .where('organization_id', user.organizationId)
+      .first()
+    if (!member) return response.notFound({ error: 'Member not found' })
+    if (member.id === user.id) {
+      return response.unprocessableEntity({ error: 'Vous ne pouvez pas retirer votre propre compte.' })
+    }
+    if (user.role === 'admin' && member.role === 'owner') {
+      return response.forbidden({
+        error: 'Un administrateur ne peut pas retirer un propriétaire.',
+      })
+    }
+    if (member.role === 'owner') {
+      const ownerCount = await User.query()
+        .where('organization_id', user.organizationId)
+        .where('role', 'owner')
+        .count('* as total')
+        .first()
+      if (Number((ownerCount as { total?: string | number } | null)?.total ?? 0) <= 1) {
+        return response.unprocessableEntity({
+          error: 'Le dernier propriétaire de l’organisation ne peut pas être retiré.',
+          code: 'last_owner',
+        })
+      }
+    }
+
+    const previousRole = member.role
+    await db.transaction(async (trx) => {
+      await JobMember.query({ client: trx })
+        .where('organization_id', user.organizationId!)
+        .where('user_id', member.id)
+        .delete()
+      await User.query({ client: trx })
+        .where('id', member.id)
+        .update({ organization_id: null, role: 'member' })
+    })
+    member.organizationId = null
+    member.role = 'member'
+
+    await AuditLogService.record({
+      organizationId: user.organizationId,
+      actor: user,
+      action: 'team.member.removed',
+      resourceType: 'member',
+      resourceId: member.id,
+      description: `Membre ${member.email} retiré de l’organisation (${previousRole})`,
+      metadata: { email: member.email, previousRole },
+      request,
+    })
+    return response.ok({ id: member.id, removed: true })
   }
 
   async publicShow({ params, response, serialize }: HttpContext) {

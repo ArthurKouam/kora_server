@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import DashboardStatsService from '#services/dashboard_stats_service'
+import AccessScope from '#services/access_scope'
 
 export default class DashboardController {
   /**
@@ -20,7 +21,14 @@ export default class DashboardController {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
 
-    const stats = await DashboardStatsService.getStats(user.organizationId)
+    const [jobIds, applicationJobIds] = await Promise.all([
+      AccessScope.jobIds(user, 'jobs.read'),
+      AccessScope.jobIds(user, 'applications.read'),
+    ])
+    const stats = await DashboardStatsService.getStats(user.organizationId, {
+      jobIds,
+      applicationJobIds,
+    })
 
     return response.ok({
       openJobs: stats.openJobs,
@@ -49,7 +57,11 @@ export default class DashboardController {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
 
-    const interviews = await DashboardStatsService.getUpcomingInterviews(user.organizationId)
+    const applicationJobIds = await AccessScope.jobIds(user, 'applications.read')
+    const interviews = await DashboardStatsService.getUpcomingInterviews(
+      user.organizationId,
+      applicationJobIds
+    )
 
     return response.ok(interviews)
   }
@@ -68,7 +80,11 @@ export default class DashboardController {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
 
-    const stats = await DashboardStatsService.getApplicationStatusStats(user.organizationId)
+    const applicationJobIds = await AccessScope.jobIds(user, 'applications.read')
+    const stats = await DashboardStatsService.getApplicationStatusStats(
+      user.organizationId,
+      applicationJobIds
+    )
 
     return response.ok(stats)
   }
@@ -87,7 +103,8 @@ export default class DashboardController {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
 
-    const stats = await DashboardStatsService.getJobStatusStats(user.organizationId)
+    const jobIds = await AccessScope.jobIds(user, 'jobs.read')
+    const stats = await DashboardStatsService.getJobStatusStats(user.organizationId, jobIds)
 
     return response.ok(stats)
   }

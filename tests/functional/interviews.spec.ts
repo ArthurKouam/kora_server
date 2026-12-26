@@ -2,9 +2,11 @@ import Application from '#models/application'
 import Candidate from '#models/candidate'
 import Interview from '#models/interview'
 import Job from '#models/job'
+import JobMember from '#models/job_member'
 import Organization from '#models/organization'
 import User from '#models/user'
 import testUtils from '@adonisjs/core/services/test_utils'
+import JobMemberService from '#services/job_member_service'
 import limiter from '@adonisjs/limiter/services/main'
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
@@ -16,6 +18,8 @@ import { randomUUID } from 'node:crypto'
  */
 async function fixtures(role = 'recruiter') {
   const suffix = randomUUID().replace(/-/g, '')
+  const isEvaluator = role === 'interviewer'
+  const userRole = isEvaluator ? 'member' : role
   const organization = await Organization.create({
     name: `Org ${suffix}`,
     slug: `org-${suffix}`,
@@ -24,7 +28,7 @@ async function fixtures(role = 'recruiter') {
     organizationId: organization.id,
     email: `staff-${suffix}@example.test`,
     password: 'not-used-in-tests',
-    role,
+    role: userRole,
   })
   const candidate = await Candidate.create({
     organizationId: organization.id,
@@ -54,8 +58,20 @@ async function fixtures(role = 'recruiter') {
     status: 'scheduled',
   })
 
+  if (isEvaluator) await assignEvaluator(organization.id, job.id, user.id)
   return { organization, user, candidate, job, application, interview }
 }
+
+async function assignEvaluator(organizationId: string, jobId: string, userId: string) {
+  const roles = await JobMemberService.ensureJobRoles(organizationId)
+  await JobMember.create({
+    organizationId,
+    jobId,
+    userId,
+    roleId: roles.get('evaluator')!.id,
+  })
+}
+
 
 test.group('Interviews - RBAC', (group) => {
   group.each.setup(async () => {
@@ -79,13 +95,14 @@ test.group('Interviews - RBAC', (group) => {
   test('l’interviewer ne peut pas noter un entretien qui ne lui est pas assigné', async ({
     client,
   }) => {
-    const { organization, interview } = await fixtures('interviewer')
+    const { organization, job, interview } = await fixtures('interviewer')
     const other = await User.create({
       organizationId: organization.id,
       email: `other-${randomUUID()}@example.test`,
       password: 'not-used-in-tests',
-      role: 'interviewer',
+      role: 'member',
     })
+    await assignEvaluator(organization.id, job.id, other.id)
 
     const response = await client
       .put(`/api/v1/dashboard/interviews/${interview.id}`)

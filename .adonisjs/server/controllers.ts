@@ -20,6 +20,7 @@ export const controllers = {
   Interviews: () => import('#controllers/interviews_controller'),
   JobEvaluationCriteria: () => import('#controllers/job_evaluation_criteria_controller'),
   JobForms: () => import('#controllers/job_forms_controller'),
+  JobMembers: () => import('#controllers/job_members_controller'),
   JobSeekerApplications: () => import('#controllers/job_seeker_applications_controller'),
   JobSeekerAuth: () => import('#controllers/job_seeker_auth_controller'),
   JobSeekerDocuments: () => import('#controllers/job_seeker_documents_controller'),

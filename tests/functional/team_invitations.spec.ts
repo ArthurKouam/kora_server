@@ -153,22 +153,37 @@ test.group('Team invitations', (group) => {
     queue.assertNotPushed(SendTeamInvitationEmail)
   })
 
-  test('enforces owner-only RBAC and rejects owner role or client-controlled fields', async ({
+  test('enforces team.invite RBAC and rejects owner role or client-controlled fields', async ({
     client,
   }) => {
     const { organization, user: owner } = await fixtures()
+    QueueManager.fake()
     const admin = await User.create({
       organizationId: organization.id,
       email: `admin-${randomUUID()}@example.test`,
       password: 'old-password',
       role: 'admin',
     })
+    const member = await User.create({
+      organizationId: organization.id,
+      email: `member-${randomUUID()}@example.test`,
+      password: 'old-password',
+      role: 'member',
+    })
 
+    // Un membre sans team.invite ne peut ni inviter ni gérer les invitations.
     const forbidden = await client
       .post('/api/v1/dashboard/team/invitations')
-      .loginAs(admin)
+      .loginAs(member)
       .json({ email: 'member@example.test', role: 'recruiter' })
     forbidden.assertStatus(403)
+
+    // Un administrateur dispose de team.invite.
+    const allowed = await client
+      .post('/api/v1/dashboard/team/invitations')
+      .loginAs(admin)
+      .json({ email: `admin-invited-${randomUUID()}@example.test`, role: 'recruiter' })
+    allowed.assertStatus(201)
 
     const managedInvitation = await createInvitation({
       organizationId: organization.id,
@@ -177,12 +192,21 @@ test.group('Team invitations', (group) => {
     })
     const forbiddenResend = await client
       .post(`/api/v1/dashboard/team/invitations/${managedInvitation.row.id}/resend`)
-      .loginAs(admin)
+      .loginAs(member)
     forbiddenResend.assertStatus(403)
     const forbiddenCancel = await client
       .post(`/api/v1/dashboard/team/invitations/${managedInvitation.row.id}/cancel`)
-      .loginAs(admin)
+      .loginAs(member)
     forbiddenCancel.assertStatus(403)
+
+    const allowedResend = await client
+      .post(`/api/v1/dashboard/team/invitations/${managedInvitation.row.id}/resend`)
+      .loginAs(admin)
+    allowedResend.assertStatus(200)
+    const allowedCancel = await client
+      .post(`/api/v1/dashboard/team/invitations/${managedInvitation.row.id}/cancel`)
+      .loginAs(admin)
+    allowedCancel.assertStatus(200)
 
     const ownerRole = await client
       .post('/api/v1/dashboard/team/invitations')
@@ -380,7 +404,7 @@ test.group('Team invitations', (group) => {
       organizationId: organization.id,
       invitedBy: inviter.id,
       email: existing.email,
-      role: 'interviewer',
+      role: 'member',
     })
 
     const anonymous = await client
@@ -410,7 +434,7 @@ test.group('Team invitations', (group) => {
     await existing.refresh()
     await invitation.row.refresh()
     assert.equal(existing.organizationId, organization.id)
-    assert.equal(existing.role, 'interviewer')
+    assert.equal(existing.role, 'member')
     assert.isTrue(await existing.verifyPassword('existing-password'))
     assert.equal(invitation.row.status, 'accepted')
   })
@@ -430,7 +454,7 @@ test.group('Team invitations', (group) => {
       organizationId: organizationA.organization.id,
       invitedBy: organizationA.user.id,
       email: unattached.email,
-      role: 'hiring_manager',
+      role: 'member',
     })
     const attached = await client
       .post(`/api/v1/career/team-invitations/${attachInvitation.token}/accept`)
@@ -439,7 +463,7 @@ test.group('Team invitations', (group) => {
     attached.assertStatus(200)
     await unattached.refresh()
     assert.equal(unattached.organizationId, organizationA.organization.id)
-    assert.equal(unattached.role, 'hiring_manager')
+    assert.equal(unattached.role, 'member')
 
     const sameOrgInvitation = await createInvitation({
       organizationId: organizationA.organization.id,
@@ -458,7 +482,7 @@ test.group('Team invitations', (group) => {
       .json({})
     replay.assertStatus(200)
     await unattached.refresh()
-    assert.equal(unattached.role, 'hiring_manager')
+    assert.equal(unattached.role, 'member')
 
     const otherUser = await User.create({
       organizationId: organizationB.organization.id,

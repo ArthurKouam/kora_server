@@ -1,9 +1,8 @@
-import Application from '#models/application'
 import Evaluation from '#models/evaluation'
 import Interview from '#models/interview'
 import JobEvaluationCriterion from '#models/job_evaluation_criterion'
 import InterviewPolicy from '#policies/interview_policy'
-import { can } from '#services/authorization'
+import AccessScope from '#services/access_scope'
 import { upsertEvaluationValidator } from '#validators/evaluation'
 import type { HttpContext } from '@adonisjs/core/http'
 
@@ -18,15 +17,13 @@ import type { HttpContext } from '@adonisjs/core/http'
  * fiche existante plutôt que d'en créer une seconde.
  */
 export default class EvaluationsController {
-  private async scopedApplication(auth: HttpContext['auth'], applicationId: string) {
+  private async scopedApplication(
+    auth: HttpContext['auth'],
+    applicationId: string,
+    permission: 'applications.read' | 'applications.evaluate' = 'applications.read'
+  ) {
     const user = auth.use('web').getUserOrFail()
-    const organizationId = user.organizationId
-    if (!organizationId) return null
-
-    return Application.query()
-      .where('id', applicationId)
-      .andWhereHas('job', (jobsQuery) => jobsQuery.where('organization_id', organizationId))
-      .first()
+    return AccessScope.scopedApplication(user, applicationId, permission)
   }
 
   /**
@@ -63,13 +60,13 @@ export default class EvaluationsController {
         .first()
       if (!interview) return response.notFound({ error: 'Interview not found' })
 
-      // Un interviewer ne note que l'entretien qui lui est assigné.
-      if (await can(user, 'interviews.update')) {
+      // Un évaluateur ne note que l'entretien qui lui est assigné.
+      if (await AccessScope.canOnJob(user, application.jobId, 'interviews.update')) {
         await bouncer.with(InterviewPolicy).authorize('update', interview)
       } else {
         await bouncer.with(InterviewPolicy).authorize('updateFeedback', interview)
       }
-    } else if (!(await can(user, 'applications.evaluate'))) {
+    } else if (!(await AccessScope.canOnJob(user, application.jobId, 'applications.evaluate'))) {
       return response.forbidden({ error: 'Insufficient permissions' })
     }
 
@@ -144,7 +141,10 @@ export default class EvaluationsController {
     if (!evaluation) return response.notFound({ error: 'Evaluation not found' })
 
     const isAuthor = evaluation.evaluatorId === user.id
-    if (!isAuthor && !(await can(user, 'applications.evaluate'))) {
+    if (
+      !isAuthor &&
+      !(await AccessScope.canOnJob(user, application.jobId, 'applications.evaluate'))
+    ) {
       return response.forbidden({ error: 'Insufficient permissions' })
     }
 

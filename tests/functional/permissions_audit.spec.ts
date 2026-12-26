@@ -108,7 +108,7 @@ test.group('Permissions personnalisées et audit', (group) => {
       permissions: ReadonlyArray<{ key: string; label: string; category: string }>
     }
     assert.deepEqual(body.data, [])
-    assert.equal(body.builtIn.length, 5)
+    assert.equal(body.builtIn.length, 4)
     assert.equal(body.builtIn[0]!.value, 'owner')
     const owner = body.builtIn.find((role) => role.value === 'owner')!
     assert.include(owner.permissions, 'team.invite')
@@ -357,14 +357,6 @@ test.group('Permissions personnalisées et audit', (group) => {
       firstName: 'À',
       lastName: 'Promouvoir',
     })
-    const secondOwner = await User.create({
-      organizationId: organization.id,
-      email: 'second-owner@example.test',
-      password: 'old-password',
-      role: 'owner',
-      firstName: 'Second',
-      lastName: 'Owner',
-    })
     const admin = await User.create({
       organizationId: organization.id,
       email: 'admin@example.test',
@@ -375,9 +367,9 @@ test.group('Permissions personnalisées et audit', (group) => {
     })
 
     const forbiddenAdmin = await client
-      .put(`/api/v1/dashboard/team/members/${member.id}/role`)
+      .put(`/api/v1/dashboard/team/members/${owner.id}/role`)
       .loginAs(admin)
-      .json({ role: 'interviewer' })
+      .json({ role: 'admin' })
     forbiddenAdmin.assertStatus(403)
 
     const self = await client
@@ -386,17 +378,13 @@ test.group('Permissions personnalisées et audit', (group) => {
       .json({ role: 'admin' })
     self.assertStatus(422)
 
-    const ownerTarget = await client
-      .put(`/api/v1/dashboard/team/members/${secondOwner.id}/role`)
-      .loginAs(owner)
-      .json({ role: 'admin' })
-    ownerTarget.assertStatus(403)
-
-    const assignOwner = await client
+    // Un administrateur ne peut pas attribuer le rôle de propriétaire,
+    // même si un propriétaire en a le droit.
+    const adminAssignOwner = await client
       .put(`/api/v1/dashboard/team/members/${member.id}/role`)
-      .loginAs(owner)
+      .loginAs(admin)
       .json({ role: 'owner' })
-    assignOwner.assertStatus(422)
+    adminAssignOwner.assertStatus(403)
 
     const extra = await client
       .put(`/api/v1/dashboard/team/members/${member.id}/role`)

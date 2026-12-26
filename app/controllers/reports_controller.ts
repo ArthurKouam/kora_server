@@ -3,6 +3,7 @@ import Job from '#models/job'
 import { reportQueryValidator } from '#validators/report'
 import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
+import AccessScope from '#services/access_scope'
 
 export default class ReportsController {
   /**
@@ -24,9 +25,30 @@ export default class ReportsController {
     const today = DateTime.now().startOf('day')
     const since = today.minus({ days: days - 1 })
 
+    const accessibleJobIds = await AccessScope.jobIds(user, 'applications.read')
+    if (accessibleJobIds.length === 0) {
+      const perDay = Array.from({ length: days }, (_, index) => ({
+        date: since.plus({ days: index }).toISODate()!,
+        count: 0,
+      }))
+      return response.ok({
+        period: { days, from: since.toISODate(), to: today.toISODate() },
+        perDay,
+        perSource: [],
+        statusCounts: [],
+        perJob: [],
+        totals: {
+          totalApplications: 0,
+          activeJobs: 0,
+          hiredCount: 0,
+          conversionRate: 0,
+        },
+      })
+    }
     const applications = await Application.query()
       .join('jobs', 'jobs.id', 'applications.job_id')
       .where('jobs.organization_id', organizationId)
+      .whereIn('applications.job_id', accessibleJobIds)
       .where('applications.applied_at', '>=', since.toSQL()!)
       .select(
         'applications.status',
@@ -67,6 +89,7 @@ export default class ReportsController {
         : Promise.resolve([]),
       Job.query()
         .where('organization_id', organizationId)
+        .whereIn('id', accessibleJobIds)
         .whereIn('status', ['published', 'paused'])
         .select('id'),
     ])

@@ -4,14 +4,17 @@ import { validateFormDefinition } from '#services/form_definition_validator'
 import { duplicateJobFormValidator } from '#validators/job'
 import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
+import AccessScope from '#services/access_scope'
+import type { Permission } from '#services/authorization'
 
 export default class JobFormsController {
-  private async scopedJob(auth: HttpContext['auth'], jobId: string) {
+  private async scopedJob(
+    auth: HttpContext['auth'],
+    jobId: string,
+    permission: Permission = 'jobs.read'
+  ) {
     const user = auth.use('web').getUserOrFail()
-    const organizationId = user.organizationId
-    if (!organizationId) return null
-
-    return Job.query().where('id', jobId).andWhere('organization_id', organizationId).first()
+    return AccessScope.scopedJob(user, jobId, permission)
   }
 
   /**
@@ -29,8 +32,10 @@ export default class JobFormsController {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
 
+    const accessibleIds = await AccessScope.jobIds(user, 'jobs.read')
     const rows = await Job.query()
       .where('organization_id', organizationId)
+      .whereIn('id', accessibleIds)
       .whereNotNull('active_form_version_id')
       .where('status', 'published')
       .preload('activeFormVersion')
@@ -81,7 +86,7 @@ export default class JobFormsController {
    * Crée ou met à jour le brouillon du formulaire du poste.
    */
   async saveDraft({ auth, params, request, response }: HttpContext) {
-    const job = await this.scopedJob(auth, String(params.id))
+    const job = await this.scopedJob(auth, String(params.id), 'forms.update')
     if (!job) {
       return response.notFound({ error: 'Job not found' })
     }
@@ -127,7 +132,7 @@ export default class JobFormsController {
    * Publie le brouillon et en fait la version active du poste.
    */
   async publish({ auth, params, response }: HttpContext) {
-    const job = await this.scopedJob(auth, String(params.id))
+    const job = await this.scopedJob(auth, String(params.id), 'forms.publish')
     if (!job) {
       return response.notFound({ error: 'Job not found' })
     }
@@ -162,7 +167,7 @@ export default class JobFormsController {
    * published_at IS NULL`.
    */
   async duplicateDraft({ auth, params, request, response }: HttpContext) {
-    const job = await this.scopedJob(auth, String(params.id))
+    const job = await this.scopedJob(auth, String(params.id), 'forms.update')
     if (!job) {
       return response.notFound({ error: 'Job not found' })
     }
@@ -238,7 +243,7 @@ export default class JobFormsController {
    * Supprime le brouillon. Les versions publiées ne sont pas supprimables.
    */
   async destroy({ auth, params, response }: HttpContext) {
-    const job = await this.scopedJob(auth, String(params.id))
+    const job = await this.scopedJob(auth, String(params.id), 'forms.update')
     if (!job) {
       return response.notFound({ error: 'Job not found' })
     }

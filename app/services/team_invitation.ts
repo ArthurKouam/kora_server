@@ -9,12 +9,7 @@ import {
   TEAM_INVITATION_TTL_DAYS,
 } from '#services/team_invitation_tokens'
 
-export const TEAM_INVITATION_ROLES = [
-  'admin',
-  'recruiter',
-  'hiring_manager',
-  'interviewer',
-] as const
+export const TEAM_INVITATION_ROLES = ['admin', 'recruiter', 'member'] as const
 
 export type TeamInvitationRole = string
 

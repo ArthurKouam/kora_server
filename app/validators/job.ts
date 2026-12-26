@@ -15,10 +15,6 @@ export const createJobValidator = vine.create({
 
   description: vine.string().trim().minLength(1),
 
-  requirements: vine.string().nullable(),
-  responsibilities: vine.string().nullable(),
-  benefits: vine.string().nullable(),
-
   location: vine.string().nullable(),
   city: vine.string().nullable(),
   country: vine.string().nullable(),
@@ -41,11 +37,33 @@ export const createJobValidator = vine.create({
 
   salaryCurrency: vine.string().trim().maxLength(3).nullable(),
 
+  showSalary: vine.boolean().optional(),
+
+  skills: vine
+    .array(vine.string().trim().minLength(1).maxLength(80))
+    .maxLength(30)
+    .optional(),
+
   headcount: vine.number().min(1),
 
   status: vine.enum(['draft', 'published', 'paused', 'closed', 'archived']),
 
   closingDate: vine.date().nullable(),
+
+  /**
+   * Équipe initiale du poste (responsable + évaluateurs). Ignorée si le
+   * créateur n'a pas les droits de gestion d'équipe : le créateur devient
+   * alors lui-même responsable du poste.
+   */
+  team: vine
+    .array(
+      vine.object({
+        userId: vine.string().trim().uuid(),
+        role: vine.enum(['manager', 'evaluator']),
+        description: vine.string().trim().maxLength(255).nullable().optional(),
+      })
+    )
+    .optional(),
 })
 
 /**
@@ -63,10 +81,6 @@ export const updateJobValidator = vine.create({
     .optional(),
 
   description: vine.string().trim().minLength(1).nullable().optional(),
-
-  requirements: vine.string().nullable().optional(),
-  responsibilities: vine.string().nullable().optional(),
-  benefits: vine.string().nullable().optional(),
 
   location: vine.string().nullable().optional(),
   city: vine.string().nullable().optional(),
@@ -86,6 +100,13 @@ export const updateJobValidator = vine.create({
   salaryMax: vine.number().min(0).nullable().optional(),
 
   salaryCurrency: vine.string().trim().maxLength(3).nullable().optional(),
+
+  showSalary: vine.boolean().optional(),
+
+  skills: vine
+    .array(vine.string().trim().minLength(1).maxLength(80))
+    .maxLength(30)
+    .optional(),
 
   headcount: vine.number().min(1).optional(),
 

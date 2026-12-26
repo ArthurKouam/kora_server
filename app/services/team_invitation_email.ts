@@ -26,8 +26,7 @@ function safeHeader(value: string): string {
 const roleLabels: Record<string, string> = {
   admin: 'administrateur',
   recruiter: 'recruteur',
-  hiring_manager: 'responsable du recrutement',
-  interviewer: 'intervieweur',
+  member: 'membre',
 }
 
 export async function sendTeamInvitationEmail(options: {

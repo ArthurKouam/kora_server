@@ -534,6 +534,12 @@ const routes = {
     tokens: [{"old":"/api/v1/dashboard/team/members/:id/role","type":0,"val":"api","end":""},{"old":"/api/v1/dashboard/team/members/:id/role","type":0,"val":"v1","end":""},{"old":"/api/v1/dashboard/team/members/:id/role","type":0,"val":"dashboard","end":""},{"old":"/api/v1/dashboard/team/members/:id/role","type":0,"val":"team","end":""},{"old":"/api/v1/dashboard/team/members/:id/role","type":0,"val":"members","end":""},{"old":"/api/v1/dashboard/team/members/:id/role","type":1,"val":"id","end":""},{"old":"/api/v1/dashboard/team/members/:id/role","type":0,"val":"role","end":""}],
     types: placeholder as Registry['team_invitations.update_member_role']['types'],
   },
+  'team_invitations.remove_member': {
+    methods: ["DELETE"],
+    pattern: '/api/v1/dashboard/team/members/:id',
+    tokens: [{"old":"/api/v1/dashboard/team/members/:id","type":0,"val":"api","end":""},{"old":"/api/v1/dashboard/team/members/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/dashboard/team/members/:id","type":0,"val":"dashboard","end":""},{"old":"/api/v1/dashboard/team/members/:id","type":0,"val":"team","end":""},{"old":"/api/v1/dashboard/team/members/:id","type":0,"val":"members","end":""},{"old":"/api/v1/dashboard/team/members/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['team_invitations.remove_member']['types'],
+  },
   'candidates.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/dashboard/candidates',
@@ -768,6 +774,36 @@ const routes = {
     tokens: [{"old":"/api/v1/dashboard/jobs/:id/evaluation-criteria/duplicate","type":0,"val":"api","end":""},{"old":"/api/v1/dashboard/jobs/:id/evaluation-criteria/duplicate","type":0,"val":"v1","end":""},{"old":"/api/v1/dashboard/jobs/:id/evaluation-criteria/duplicate","type":0,"val":"dashboard","end":""},{"old":"/api/v1/dashboard/jobs/:id/evaluation-criteria/duplicate","type":0,"val":"jobs","end":""},{"old":"/api/v1/dashboard/jobs/:id/evaluation-criteria/duplicate","type":1,"val":"id","end":""},{"old":"/api/v1/dashboard/jobs/:id/evaluation-criteria/duplicate","type":0,"val":"evaluation-criteria","end":""},{"old":"/api/v1/dashboard/jobs/:id/evaluation-criteria/duplicate","type":0,"val":"duplicate","end":""}],
     types: placeholder as Registry['job_evaluation_criteria.duplicate']['types'],
   },
+  'job_members.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/dashboard/jobs/:id/members',
+    tokens: [{"old":"/api/v1/dashboard/jobs/:id/members","type":0,"val":"api","end":""},{"old":"/api/v1/dashboard/jobs/:id/members","type":0,"val":"v1","end":""},{"old":"/api/v1/dashboard/jobs/:id/members","type":0,"val":"dashboard","end":""},{"old":"/api/v1/dashboard/jobs/:id/members","type":0,"val":"jobs","end":""},{"old":"/api/v1/dashboard/jobs/:id/members","type":1,"val":"id","end":""},{"old":"/api/v1/dashboard/jobs/:id/members","type":0,"val":"members","end":""}],
+    types: placeholder as Registry['job_members.index']['types'],
+  },
+  'job_members.assign': {
+    methods: ["POST"],
+    pattern: '/api/v1/dashboard/jobs/:id/members',
+    tokens: [{"old":"/api/v1/dashboard/jobs/:id/members","type":0,"val":"api","end":""},{"old":"/api/v1/dashboard/jobs/:id/members","type":0,"val":"v1","end":""},{"old":"/api/v1/dashboard/jobs/:id/members","type":0,"val":"dashboard","end":""},{"old":"/api/v1/dashboard/jobs/:id/members","type":0,"val":"jobs","end":""},{"old":"/api/v1/dashboard/jobs/:id/members","type":1,"val":"id","end":""},{"old":"/api/v1/dashboard/jobs/:id/members","type":0,"val":"members","end":""}],
+    types: placeholder as Registry['job_members.assign']['types'],
+  },
+  'job_members.replace': {
+    methods: ["PUT"],
+    pattern: '/api/v1/dashboard/jobs/:id/members/:userId',
+    tokens: [{"old":"/api/v1/dashboard/jobs/:id/members/:userId","type":0,"val":"api","end":""},{"old":"/api/v1/dashboard/jobs/:id/members/:userId","type":0,"val":"v1","end":""},{"old":"/api/v1/dashboard/jobs/:id/members/:userId","type":0,"val":"dashboard","end":""},{"old":"/api/v1/dashboard/jobs/:id/members/:userId","type":0,"val":"jobs","end":""},{"old":"/api/v1/dashboard/jobs/:id/members/:userId","type":1,"val":"id","end":""},{"old":"/api/v1/dashboard/jobs/:id/members/:userId","type":0,"val":"members","end":""},{"old":"/api/v1/dashboard/jobs/:id/members/:userId","type":1,"val":"userId","end":""}],
+    types: placeholder as Registry['job_members.replace']['types'],
+  },
+  'job_members.update': {
+    methods: ["PATCH"],
+    pattern: '/api/v1/dashboard/jobs/:id/members/:userId',
+    tokens: [{"old":"/api/v1/dashboard/jobs/:id/members/:userId","type":0,"val":"api","end":""},{"old":"/api/v1/dashboard/jobs/:id/members/:userId","type":0,"val":"v1","end":""},{"old":"/api/v1/dashboard/jobs/:id/members/:userId","type":0,"val":"dashboard","end":""},{"old":"/api/v1/dashboard/jobs/:id/members/:userId","type":0,"val":"jobs","end":""},{"old":"/api/v1/dashboard/jobs/:id/members/:userId","type":1,"val":"id","end":""},{"old":"/api/v1/dashboard/jobs/:id/members/:userId","type":0,"val":"members","end":""},{"old":"/api/v1/dashboard/jobs/:id/members/:userId","type":1,"val":"userId","end":""}],
+    types: placeholder as Registry['job_members.update']['types'],
+  },
+  'job_members.destroy': {
+    methods: ["DELETE"],
+    pattern: '/api/v1/dashboard/jobs/:id/members/:userId',
+    tokens: [{"old":"/api/v1/dashboard/jobs/:id/members/:userId","type":0,"val":"api","end":""},{"old":"/api/v1/dashboard/jobs/:id/members/:userId","type":0,"val":"v1","end":""},{"old":"/api/v1/dashboard/jobs/:id/members/:userId","type":0,"val":"dashboard","end":""},{"old":"/api/v1/dashboard/jobs/:id/members/:userId","type":0,"val":"jobs","end":""},{"old":"/api/v1/dashboard/jobs/:id/members/:userId","type":1,"val":"id","end":""},{"old":"/api/v1/dashboard/jobs/:id/members/:userId","type":0,"val":"members","end":""},{"old":"/api/v1/dashboard/jobs/:id/members/:userId","type":1,"val":"userId","end":""}],
+    types: placeholder as Registry['job_members.destroy']['types'],
+  },
   'evaluations.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/dashboard/applications/:id/evaluations',
@@ -869,6 +905,12 @@ const routes = {
     pattern: '/api/v1/dashboard/jobs/:id',
     tokens: [{"old":"/api/v1/dashboard/jobs/:id","type":0,"val":"api","end":""},{"old":"/api/v1/dashboard/jobs/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/dashboard/jobs/:id","type":0,"val":"dashboard","end":""},{"old":"/api/v1/dashboard/jobs/:id","type":0,"val":"jobs","end":""},{"old":"/api/v1/dashboard/jobs/:id","type":1,"val":"id","end":""}],
     types: placeholder as Registry['jobs.update']['types'],
+  },
+  'jobs.publish': {
+    methods: ["POST"],
+    pattern: '/api/v1/dashboard/jobs/:id/publish',
+    tokens: [{"old":"/api/v1/dashboard/jobs/:id/publish","type":0,"val":"api","end":""},{"old":"/api/v1/dashboard/jobs/:id/publish","type":0,"val":"v1","end":""},{"old":"/api/v1/dashboard/jobs/:id/publish","type":0,"val":"dashboard","end":""},{"old":"/api/v1/dashboard/jobs/:id/publish","type":0,"val":"jobs","end":""},{"old":"/api/v1/dashboard/jobs/:id/publish","type":1,"val":"id","end":""},{"old":"/api/v1/dashboard/jobs/:id/publish","type":0,"val":"publish","end":""}],
+    types: placeholder as Registry['jobs.publish']['types'],
   },
   'jobs.destroy': {
     methods: ["DELETE"],

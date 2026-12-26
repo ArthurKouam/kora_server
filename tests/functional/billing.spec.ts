@@ -108,9 +108,6 @@ function jobPayload(suffix: string, title = 'Développeur PHP') {
     title,
     slug,
     description: 'Poste de test',
-    requirements: null,
-    responsibilities: null,
-    benefits: null,
     location: null,
     city: null,
     country: null,
@@ -1211,7 +1208,7 @@ test.group('Billing - export CSV', () => {
  * paiements, le checkout, la confirmation et l'export global sont réservés.
  */
 test.group('Billing - accès réservé aux owner/admin', () => {
-  const RESTRICTED_ROLES = ['recruiter', 'hiring_manager', 'interviewer'] as const
+  const RESTRICTED_ROLES = ['recruiter', 'member'] as const
 
   async function orgWithAllRoles() {
     const { organization, owner } = await orgWithPlan('plus')
