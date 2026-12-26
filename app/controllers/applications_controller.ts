@@ -5,7 +5,8 @@ import TalentPoolEntry from '#models/talent_pool_entry'
 import { streamCandidateDocument } from '#services/document_download'
 import AuditLogService from '#services/audit_log_service'
 import AccessScope from '#services/access_scope'
-import Mailer from '#services/mailer'
+import SendApplicationStatusEmail from '#jobs/send_application_status_email'
+import { dispatchEmailJob } from '#services/email_dispatch'
 import { updateApplicationStatusValidator } from '#validators/application'
 import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
@@ -26,11 +27,7 @@ export default class ApplicationsController {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
 
-    const scoped = await AccessScope.scopedApplication(
-      user,
-      String(params.id),
-      'applications.read'
-    )
+    const scoped = await AccessScope.scopedApplication(user, String(params.id), 'applications.read')
     if (!scoped) return response.notFound({ error: 'Application not found' })
 
     const application = await Application.query()
@@ -170,28 +167,15 @@ export default class ApplicationsController {
     const candidate = await application.related('candidate').query().first()
     const job = await application.related('job').query().first()
 
-    if (candidate && job) {
-      if (payload.status === 'hired') {
-        await Mailer.send({
-          to: candidate.email,
-          subject: `Bonne nouvelle concernant votre candidature : ${job.title}`,
-          html: `<p>Bonjour,</p><p>Nous avons le plaisir de vous informer que votre candidature pour <strong>${job.title}</strong> a été retenue. Nous vous contacterons très rapidement pour la suite.</p>`,
-          organizationId,
-          applicationId: application.id,
-          candidateId: candidate.id,
-          type: 'offer',
-        })
-      } else if (payload.status === 'rejected') {
-        await Mailer.send({
-          to: candidate.email,
-          subject: `Mise à jour de votre candidature : ${job.title}`,
-          html: `<p>Bonjour,</p><p>Après examen de votre dossier, nous sommes au regret de ne pas pouvoir donner une suite favorable à votre candidature pour <strong>${job.title}</strong>. Nous vous remercions de votre intérêt et vous souhaitons pleine réussite dans vos recherches.</p>`,
-          organizationId,
-          applicationId: application.id,
-          candidateId: candidate.id,
-          type: 'application_rejected',
-        })
-      }
+    if (candidate && job && (payload.status === 'hired' || payload.status === 'rejected')) {
+      await dispatchEmailJob(SendApplicationStatusEmail, {
+        to: candidate.email,
+        status: payload.status,
+        jobTitle: job.title,
+        organizationId,
+        applicationId: application.id,
+        candidateId: candidate.id,
+      })
     }
 
     return response.ok(application)

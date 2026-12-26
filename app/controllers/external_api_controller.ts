@@ -1,5 +1,5 @@
+import { tenant } from '#services/request_scope'
 import type { HttpContext } from '@adonisjs/core/http'
-import type Organization from '#models/organization'
 import Application from '#models/application'
 import Candidate from '#models/candidate'
 import Job from '#models/job'
@@ -33,11 +33,6 @@ type Paginator = {
   perPage: number
   total: number
   lastPage: number
-}
-
-function tenant(ctx: HttpContext): Organization {
-  if (!ctx.organization) throw new Error('Organization middleware is missing')
-  return ctx.organization
 }
 
 function pagination(request: Request): { page: number; limit: number } {

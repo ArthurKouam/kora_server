@@ -2,6 +2,21 @@ import mail from '@adonisjs/mail/services/main'
 import logger from '@adonisjs/core/services/logger'
 import { DateTime } from 'luxon'
 import Email from '#models/email'
+import {
+  applicationConfirmationEmail,
+  applicationStatusEmail,
+  interviewAssignmentEmail,
+  interviewInvitationEmail,
+  interviewTexts,
+  jobSeekerPasswordResetEmail,
+  jobSeekerVerificationEmail,
+  otpEmail,
+  passwordResetEmail,
+  slotRequestEmail,
+  slotsConfirmationEmail,
+  talentPoolNotificationEmail,
+  teamInvitationEmail,
+} from '#services/email_templates'
 
 export interface SendEmailOptions {
   to: string
@@ -26,6 +41,9 @@ export interface SendEmailOptions {
  * Une erreur d'envoi ne fait jamais échouer la requête métier.
  */
 export default class Mailer {
+  /** Conservé pour compatibilité : les textes vivent dans `email_templates`. */
+  static interviewTexts = interviewTexts
+
   static async send(options: SendEmailOptions): Promise<boolean> {
     let row: Email
 
@@ -78,15 +96,6 @@ export default class Mailer {
     return true
   }
 
-  private static layout(content: string): string {
-    return `
-<div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
-  <div style="font-size: 18px; font-weight: 700; margin-bottom: 16px;">Korahire.</div>
-  ${content}
-  <p style="margin-top: 32px; font-size: 12px; color: #888;">Cet email a été envoyé par Korahire.</p>
-</div>`
-  }
-
   static async sendOtp(
     to: string,
     code: string,
@@ -95,22 +104,8 @@ export default class Mailer {
     organizationId: string,
     confirmationUrl: string
   ): Promise<boolean> {
-    const html = this.layout(`
-<h2>Vérifiez votre adresse email</h2>
-<p>Voici votre code de vérification pour confirmer votre candidature au poste
-<strong>${jobTitle}</strong> chez <strong>${organizationName}</strong> :</p>
-<p style="font-size: 28px; letter-spacing: 8px; font-weight: 700;">${code}</p>
-<p><a href="${confirmationUrl}" style="display:inline-block;padding:10px 20px;background:#2563eb;color:#fff;border-radius:6px;text-decoration:none;">Ouvrir ma confirmation</a></p>
-<p>Ouvrez ce lien pour saisir votre code. La candidature ne sera confirmée qu'après validation du code OTP.</p>
-<p>Ce code expire dans 10 minutes. Si vous n'êtes pas à l'origine de cette demande, ignorez cet email.</p>
-`)
-    return this.send({
-      to,
-      subject: `Votre code de vérification - ${jobTitle}`,
-      html,
-      organizationId,
-      type: null,
-    })
+    const { subject, html } = otpEmail({ code, jobTitle, organizationName, confirmationUrl })
+    return this.send({ to, subject, html, organizationId, type: null })
   }
 
   static async sendApplicationConfirmation(
@@ -121,16 +116,14 @@ export default class Mailer {
     organizationId: string,
     applicationId: string
   ): Promise<boolean> {
-    const html = this.layout(`
-<h2>Candidature confirmée</h2>
-<p>Bonjour ${candidateName},</p>
-<p>Votre candidature pour le poste <strong>${jobTitle}</strong> chez
-<strong>${organizationName}</strong> a bien été enregistrée.</p>
-<p>L'équipe recrutement reviendra vers vous dès qu'elle aura étudié votre dossier.</p>
-`)
+    const { subject, html } = applicationConfirmationEmail({
+      candidateName,
+      jobTitle,
+      organizationName,
+    })
     return this.send({
       to,
-      subject: `Candidature confirmée : ${jobTitle}`,
+      subject,
       html,
       organizationId,
       applicationId,
@@ -138,65 +131,52 @@ export default class Mailer {
     })
   }
 
-  private static formatDateFr(iso: string, timeZone: string): string {
-    // NB : "weekday" ne peut pas être combiné avec "dateStyle" (Intl lève une
-    // TypeError) - les options individuelles donnent "lundi 14 septembre 2026 à 14:00".
-    return new Date(iso).toLocaleString('fr-FR', {
-      timeZone,
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
+  static async sendApplicationStatus(options: {
+    to: string
+    status: 'hired' | 'rejected'
+    jobTitle: string
+    organizationId: string
+    applicationId: string
+    candidateId: string
+  }): Promise<boolean> {
+    const { subject, html } = applicationStatusEmail({
+      status: options.status,
+      jobTitle: options.jobTitle,
+    })
+    return this.send({
+      to: options.to,
+      subject,
+      html,
+      organizationId: options.organizationId,
+      applicationId: options.applicationId,
+      candidateId: options.candidateId,
+      type: options.status === 'hired' ? 'offer' : 'application_rejected',
     })
   }
 
-  /**
-   * ── TEXTES DES EMAILS ENTRETIENS ──────────────────────────────────────
-   * Modifiez uniquement les chaînes ci-dessous pour ajuster le contenu.
-   */
-  static interviewTexts = {
-    invitationSubject: (jobTitle: string) => `Invitation à un entretien : ${jobTitle}`,
-    invitationBody: (
-      candidateName: string,
-      jobTitle: string,
-      organizationName: string,
-      whenLabel: string,
-      confirmUrl: string,
-      declineUrl: string
-    ) => `
-<h2>Invitation à un entretien</h2>
-<p>Bonjour ${candidateName},</p>
-<p>Nous sommes heureux de vous inviter à un entretien pour le poste
-<strong>${jobTitle}</strong> chez <strong>${organizationName}</strong>.</p>
-<p><strong>Date et heure :</strong> ${whenLabel}</p>
-<p>Merci de nous confirmer votre présence en cliquant sur l'un des boutons ci-dessous :</p>
-<p>
-  <a href="${confirmUrl}" style="display:inline-block;padding:10px 20px;background:#16a34a;color:#fff;border-radius:6px;text-decoration:none;margin-right:8px;">Confirmer ma présence</a>
-  <a href="${declineUrl}" style="display:inline-block;padding:10px 20px;background:#e5e7eb;color:#374151;border-radius:6px;text-decoration:none;">Je ne peux pas venir</a>
-</p>`,
-    slotRequestSubject: (jobTitle: string) => `Choisissez vos créneaux d'entretien : ${jobTitle}`,
-    slotRequestBody: (
-      candidateName: string,
-      jobTitle: string,
-      organizationName: string,
-      slotsCount: number,
-      _periodLabel: string,
-      pickUrl: string
-    ) => `
-<h2>Choisissez vos créneaux d'entretien</h2>
-<p>Bonjour ${candidateName},</p>
-<p>Dans le cadre de votre candidature pour le poste <strong>${jobTitle}</strong> chez
-<strong>${organizationName}</strong>, nous vous invitons à choisir <strong>${slotsCount} créneau(x)</strong>
-pour votre entretien.</p>
-<p><a href="${pickUrl}" style="display:inline-block;padding:10px 20px;background:#2563eb;color:#fff;border-radius:6px;text-decoration:none;">Choisir mes créneaux</a></p>`,
-    slotsChosenSubject: (jobTitle: string) => `Créneaux confirmés : ${jobTitle}`,
-    slotsChosenBody: (candidateName: string, jobTitle: string, slotsHtml: string) => `
-<h2>Vos créneaux sont confirmés</h2>
-<p>Bonjour ${candidateName},</p>
-<p>Votre entretien pour le poste <strong>${jobTitle}</strong> est planifié :</p>
-${slotsHtml}`,
+  static async sendTalentPoolNotification(options: {
+    to: string
+    firstName: string | null
+    organizationName: string
+    organizationId: string
+    candidateId: string
+    event: 'added' | 'removed'
+    retentionMonths: number
+  }): Promise<boolean> {
+    const { subject, html } = talentPoolNotificationEmail({
+      firstName: options.firstName,
+      organizationName: options.organizationName,
+      event: options.event,
+      retentionMonths: options.retentionMonths,
+    })
+    return this.send({
+      to: options.to,
+      subject,
+      html,
+      organizationId: options.organizationId,
+      candidateId: options.candidateId,
+      type: 'custom',
+    })
   }
 
   static async sendInterviewInvitation(options: {
@@ -212,20 +192,11 @@ ${slotsHtml}`,
     appBaseUrl: string
     confirmToken: string
   }): Promise<boolean> {
-    const t = this.interviewTexts
-    const when = this.formatDateFr(options.scheduledAtIso, options.timeZone)
-    const base = `${options.appBaseUrl}/entretien/${options.confirmToken}`
+    const { subject, html } = interviewInvitationEmail(options)
     return this.send({
       to: options.to,
-      subject: t.invitationSubject(options.jobTitle),
-      html: t.invitationBody(
-        options.candidateName,
-        options.jobTitle,
-        options.organizationName,
-        when + (options.meetingOrLocation ? ` · ${options.meetingOrLocation}` : ''),
-        `${base}?decision=confirmed`,
-        `${base}?decision=declined`
-      ),
+      subject,
+      html,
       organizationId: options.organizationId,
       applicationId: options.applicationId,
       type: 'interview_invitation',
@@ -245,19 +216,11 @@ ${slotsHtml}`,
     appBaseUrl: string
     token: string
   }): Promise<boolean> {
-    const t = this.interviewTexts
-    const period = `le ${new Date(options.periodStartIso).toLocaleDateString('fr-FR', { dateStyle: 'long' })} et le ${new Date(options.periodEndIso).toLocaleDateString('fr-FR', { dateStyle: 'long' })}`
+    const { subject, html } = slotRequestEmail(options)
     return this.send({
       to: options.to,
-      subject: t.slotRequestSubject(options.jobTitle),
-      html: t.slotRequestBody(
-        options.candidateName,
-        options.jobTitle,
-        options.organizationName,
-        options.slotsCount,
-        period,
-        `${options.appBaseUrl}/entretien/${options.token}`
-      ),
+      subject,
+      html,
       organizationId: options.organizationId,
       applicationId: options.applicationId,
       type: 'interview_invitation',
@@ -273,14 +236,11 @@ ${slotsHtml}`,
     chosenSlotsIso: string[]
     timeZone: string
   }): Promise<boolean> {
-    const t = this.interviewTexts
-    const slotsHtml = `<ul>${options.chosenSlotsIso
-      .map((slot) => `<li>${this.formatDateFr(slot, options.timeZone)}</li>`)
-      .join('')}</ul>`
+    const { subject, html } = slotsConfirmationEmail(options)
     return this.send({
       to: options.to,
-      subject: t.slotsChosenSubject(options.jobTitle),
-      html: t.slotsChosenBody(options.candidateName, options.jobTitle, slotsHtml),
+      subject,
+      html,
       organizationId: options.organizationId,
       applicationId: options.applicationId,
       type: 'interview_invitation',
@@ -304,22 +264,10 @@ ${slotsHtml}`,
     meetingOrLocation: string | null
     appBaseUrl: string
   }): Promise<boolean> {
-    const when = this.formatDateFr(options.scheduledAtIso, options.timeZone)
-    const greeting = options.interviewerFirstName
-      ? `Bonjour ${options.interviewerFirstName},`
-      : 'Bonjour,'
-    const link = `${options.appBaseUrl}/applications/${options.applicationId}`
-    const html = this.layout(`
-<h2>Un entretien vous a été assigné</h2>
-<p>${greeting}</p>
-<p>Vous êtes interviewer pour l'entretien de <strong>${options.candidateName}</strong>
-pour le poste <strong>${options.jobTitle}</strong> chez <strong>${options.organizationName}</strong>.</p>
-<p><strong>${when}</strong>${options.meetingOrLocation ? ` · ${options.meetingOrLocation}` : ''}</p>
-<p><a href="${link}" style="display:inline-block;padding:10px 20px;background:#2563eb;color:#fff;border-radius:6px;text-decoration:none;">Voir la candidature</a></p>
-`)
+    const { subject, html } = interviewAssignmentEmail(options)
     return this.send({
       to: options.to,
-      subject: `Entretien assigné : ${options.jobTitle}`,
+      subject,
       html,
       organizationId: options.organizationId,
       applicationId: options.applicationId,
@@ -335,33 +283,19 @@ pour le poste <strong>${options.jobTitle}</strong> chez <strong>${options.organi
     expiresInMinutes: number
     organizationId: string | null
   }): Promise<boolean> {
-    const greeting = options.firstName ? `Bonjour ${options.firstName},` : 'Bonjour,'
-    const html = this.layout(`
-<h2>Réinitialisation de votre mot de passe</h2>
-<p>${greeting}</p>
-<p>Une réinitialisation a été demandée pour votre compte KoraHire. Cliquez sur le bouton ci-dessous pour choisir un nouveau mot de passe :</p>
-<p>
-  <a href="${options.resetUrl}" style="display:inline-block;padding:12px 20px;background:#0f172a;color:#fff;border-radius:6px;text-decoration:none;margin:8px 0;">
-    Réinitialiser mon mot de passe
-  </a>
-</p>
-<p style="color:#64748b;font-size:13px">
-  Ce lien expire dans ${options.expiresInMinutes} minutes et ne peut être utilisé qu'une seule fois.
-  Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe actuel reste valable.
-</p>
-`)
+    const { subject, html } = passwordResetEmail(options)
 
     // `emails.organization_id` est NOT NULL ; à défaut, on envoie sans journaliser.
     if (!options.organizationId) {
       await mail.send((message) => {
-        message.to(options.to).subject('Réinitialisation de votre mot de passe').html(html)
+        message.to(options.to).subject(subject).html(html)
       })
       return true
     }
 
     return this.send({
       to: options.to,
-      subject: 'Réinitialisation de votre mot de passe',
+      subject,
       html,
       organizationId: options.organizationId,
       type: 'custom',
@@ -380,28 +314,11 @@ pour le poste <strong>${options.jobTitle}</strong> chez <strong>${options.organi
     verificationUrl: string
     expiresInHours: number
   }): Promise<boolean> {
-    const greeting = options.firstName ? `Bonjour ${options.firstName},` : 'Bonjour,'
-    const html = this.layout(`
-<h2>Confirmez votre adresse email</h2>
-<p>${greeting}</p>
-<p>Bienvenue sur votre espace candidat KoraHire. Confirmez votre adresse email pour pouvoir postuler aux offres :</p>
-<p>
-  <a href="${options.verificationUrl}" style="display:inline-block;padding:12px 20px;background:#0f172a;color:#fff;border-radius:6px;text-decoration:none;margin:8px 0;">
-    Confirmer mon adresse
-  </a>
-</p>
-<p style="color:#64748b;font-size:13px">
-  Ce lien expire dans ${options.expiresInHours} heures et ne peut être utilisé qu'une seule fois.
-  Si vous n'êtes pas à l'origine de cette inscription, ignorez cet email.
-</p>
-`)
+    const { subject, html } = jobSeekerVerificationEmail(options)
 
     try {
       await mail.send((message) => {
-        message
-          .to(options.to)
-          .subject('Confirmez votre adresse email · KoraHire')
-          .html(html)
+        message.to(options.to).subject(subject).html(html)
       })
       return true
     } catch (error) {
@@ -417,28 +334,11 @@ pour le poste <strong>${options.jobTitle}</strong> chez <strong>${options.organi
     resetUrl: string
     expiresInMinutes: number
   }): Promise<boolean> {
-    const greeting = options.firstName ? `Bonjour ${options.firstName},` : 'Bonjour,'
-    const html = this.layout(`
-<h2>Réinitialisation de votre mot de passe</h2>
-<p>${greeting}</p>
-<p>Une réinitialisation a été demandée pour votre espace candidat KoraHire. Cliquez sur le bouton ci-dessous :</p>
-<p>
-  <a href="${options.resetUrl}" style="display:inline-block;padding:12px 20px;background:#0f172a;color:#fff;border-radius:6px;text-decoration:none;margin:8px 0;">
-    Choisir un nouveau mot de passe
-  </a>
-</p>
-<p style="color:#64748b;font-size:13px">
-  Ce lien expire dans ${options.expiresInMinutes} minutes et ne peut être utilisé qu'une seule fois.
-  Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.
-</p>
-`)
+    const { subject, html } = jobSeekerPasswordResetEmail(options)
 
     try {
       await mail.send((message) => {
-        message
-          .to(options.to)
-          .subject('Réinitialisation de votre mot de passe · KoraHire')
-          .html(html)
+        message.to(options.to).subject(subject).html(html)
       })
       return true
     } catch (error) {
@@ -456,27 +356,11 @@ pour le poste <strong>${options.jobTitle}</strong> chez <strong>${options.organi
     invitationUrl: string
     expiresInDays: number
   }): Promise<boolean> {
+    const { subject, html } = teamInvitationEmail(options)
     return this.send({
       to: options.to,
-      subject: `${options.inviterName} vous invite à rejoindre ${options.organizationName}`,
-      html: `
-        <p>Bonjour,</p>
-        <p>
-          <strong>${options.inviterName}</strong> vous invite à rejoindre l’espace
-          recrutement de <strong>${options.organizationName}</strong> sur KoraHire.
-        </p>
-        <p>
-          <a href="${options.invitationUrl}"
-             style="display:inline-block;padding:12px 20px;background:#0f172a;color:#fff;
-                    border-radius:6px;text-decoration:none">
-            Rejoindre l’organisation
-          </a>
-        </p>
-        <p style="color:#64748b;font-size:13px">
-          Ce lien expire dans ${options.expiresInDays} jours. Si vous n'attendiez pas
-          cette invitation, ignorez ce message.
-        </p>
-      `.trim(),
+      subject,
+      html,
       organizationId: options.organizationId,
       type: 'custom',
     })

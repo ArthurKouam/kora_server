@@ -1,3 +1,4 @@
+import { tenant } from '#services/request_scope'
 import Application from '#models/application'
 import Candidate from '#models/candidate'
 import CandidateDocument from '#models/candidate_document'
@@ -21,7 +22,6 @@ import {
   talentPoolIndexValidator,
 } from '#validators/talent_pool'
 import type { HttpContext } from '@adonisjs/core/http'
-import type Organization from '#models/organization'
 import { streamCandidateDocument } from '#services/document_download'
 import { DateTime } from 'luxon'
 
@@ -32,11 +32,6 @@ type SqlError = Error & { code?: string; constraint?: string }
  * authentifié et le pose sur le contexte : aucune requête ci-dessous ne lit un
  * `organizationId` venu du client.
  */
-function tenant(ctx: HttpContext): Organization {
-  if (!ctx.organization) throw new Error('Organization middleware is missing')
-  return ctx.organization
-}
-
 export default class TalentPoolController {
   /** GET /talent-pool - liste paginée du vivier. */
   async index(ctx: HttpContext) {
@@ -109,9 +104,7 @@ export default class TalentPoolController {
         .then((rows) => new Set(rows.map((row) => row.tagId))),
     ])
 
-    const tags = (await TalentPoolService.tags(organization.id)).filter((tag) =>
-      tagIds.has(tag.id)
-    )
+    const tags = (await TalentPoolService.tags(organization.id)).filter((tag) => tagIds.has(tag.id))
 
     return response.ok({
       ...this.entryAttributes(entry),

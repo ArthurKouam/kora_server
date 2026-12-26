@@ -1,9 +1,13 @@
+import { hasOnlyKeys } from '#services/request_scope'
 import SendTeamInvitationEmail from '#jobs/send_team_invitation_email'
 import Organization from '#models/organization'
 import TeamInvitation from '#models/team_invitation'
 import PlanService from '#services/plan_service'
 import TeamInvitationService from '#services/team_invitation'
-import { acceptTeamInvitationValidator, createTeamInvitationValidator } from '#validators/team_invitation'
+import {
+  acceptTeamInvitationValidator,
+  createTeamInvitationValidator,
+} from '#validators/team_invitation'
 import AuditLogService from '#services/audit_log_service'
 import OrganizationRoleService from '#services/organization_role_service'
 import { updateTeamMemberRoleValidator } from '#validators/team_invitation'
@@ -17,12 +21,6 @@ import User from '#models/user'
 import JobMember from '#models/job_member'
 import db from '@adonisjs/lucid/services/db'
 import type { HttpContext } from '@adonisjs/core/http'
-
-function hasOnlyKeys(value: unknown, allowed: string[]): boolean {
-  if (value === undefined || value === null) return true
-  if (typeof value !== 'object' || Array.isArray(value)) return false
-  return Object.keys(value).every((key) => allowed.includes(key))
-}
 
 function staffInvitationResponse(invitation: TeamInvitation, roleLabel?: string) {
   return {
@@ -267,9 +265,7 @@ export default class TeamInvitationsController {
       user.organizationId,
       result.invitation.role
     )
-    return response.ok(
-      await serialize(staffInvitationResponse(result.invitation, cancelledLabel))
-    )
+    return response.ok(await serialize(staffInvitationResponse(result.invitation, cancelledLabel)))
   }
 
   async updateMemberRole({ auth, params, request, response, serialize }: HttpContext) {
@@ -282,7 +278,9 @@ export default class TeamInvitationsController {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
 
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(params.id))) {
+    if (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(params.id))
+    ) {
       return response.notFound({ error: 'Member not found' })
     }
 
@@ -294,7 +292,9 @@ export default class TeamInvitationsController {
     )
     if (!member) return response.notFound({ error: 'Member not found' })
     if (member.id === user.id) {
-      return response.unprocessableEntity({ error: 'Vous ne pouvez pas modifier votre propre rôle.' })
+      return response.unprocessableEntity({
+        error: 'Vous ne pouvez pas modifier votre propre rôle.',
+      })
     }
     if (!(await can(user, 'team.invite'))) {
       return response.forbidden({ error: 'Insufficient permissions' })
@@ -310,7 +310,9 @@ export default class TeamInvitationsController {
     const payload = await request.validateUsing(updateTeamMemberRoleValidator)
     const requestedRole = payload.role.trim()
     if (isAdmin && requestedRole === 'owner') {
-      return response.forbidden({ error: 'Un administrateur ne peut pas attribuer le rôle de propriétaire.' })
+      return response.forbidden({
+        error: 'Un administrateur ne peut pas attribuer le rôle de propriétaire.',
+      })
     }
 
     // Le rôle de propriétaire ne s'attribue que par un propriétaire.
@@ -348,7 +350,10 @@ export default class TeamInvitationsController {
     member.role = nextRole
     await member.save()
 
-    const labels = await OrganizationRoleService.labels(user.organizationId, [previousRole, nextRole])
+    const labels = await OrganizationRoleService.labels(user.organizationId, [
+      previousRole,
+      nextRole,
+    ])
     await AuditLogService.record({
       organizationId: user.organizationId,
       actor: user,
@@ -375,7 +380,9 @@ export default class TeamInvitationsController {
     if (!user.organizationId) {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(params.id))) {
+    if (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(params.id))
+    ) {
       return response.notFound({ error: 'Member not found' })
     }
     if (!(await can(user, 'team.invite'))) {
@@ -387,7 +394,9 @@ export default class TeamInvitationsController {
       .first()
     if (!member) return response.notFound({ error: 'Member not found' })
     if (member.id === user.id) {
-      return response.unprocessableEntity({ error: 'Vous ne pouvez pas retirer votre propre compte.' })
+      return response.unprocessableEntity({
+        error: 'Vous ne pouvez pas retirer votre propre compte.',
+      })
     }
     if (user.role === 'admin' && member.role === 'owner') {
       return response.forbidden({
@@ -450,7 +459,10 @@ export default class TeamInvitationsController {
       return response.ok(await serialize({ status: 'accepted', acceptedAt: invitation.acceptedAt }))
     }
 
-    const label = await OrganizationRoleService.labelForRole(invitation.organizationId, invitation.role)
+    const label = await OrganizationRoleService.labelForRole(
+      invitation.organizationId,
+      invitation.role
+    )
     return response.ok(await serialize(publicInvitationResponse(invitation, label)))
   }
 

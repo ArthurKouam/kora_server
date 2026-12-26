@@ -1,27 +1,7 @@
 import Email from '#models/email'
 import mail from '@adonisjs/mail/services/main'
 import { DateTime } from 'luxon'
-
-function escapeHtml(value: string): string {
-  return value.replace(
-    /[&<>'"]/g,
-    (character) =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;' })[character]!
-  )
-}
-
-function escapeText(value: string): string {
-  return [...value]
-    .filter((character) => {
-      const code = character.charCodeAt(0)
-      return code === 9 || code === 10 || code === 13 || (code >= 32 && code !== 127)
-    })
-    .join('')
-}
-
-function safeHeader(value: string): string {
-  return value.replace(/[\r\n]+/g, ' ').trim()
-}
+import { escapeHtml, escapeText, safeHeader } from '#services/email_utils'
 
 const roleLabels: Record<string, string> = {
   admin: 'administrateur',

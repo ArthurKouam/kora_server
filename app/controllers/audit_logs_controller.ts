@@ -1,13 +1,8 @@
+import { tenant } from '#services/request_scope'
 import type { HttpContext } from '@adonisjs/core/http'
-import type Organization from '#models/organization'
 import AuditLog from '#models/audit_log'
 import AuditLogService from '#services/audit_log_service'
 import { auditLogIndexValidator } from '#validators/settings'
-
-function tenant(ctx: HttpContext): Organization {
-  if (!ctx.organization) throw new Error('Organization middleware is missing')
-  return ctx.organization
-}
 
 export default class AuditLogsController {
   async index(ctx: HttpContext) {
