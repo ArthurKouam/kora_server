@@ -6,9 +6,11 @@ import Candidate from '#models/candidate'
 import CandidateDocument from '#models/candidate_document'
 import Email from '#models/email'
 import Job from '#models/job'
+import JobMember from '#models/job_member'
 import Organization from '#models/organization'
 import User from '#models/user'
 import FileStorage from '#services/file_storage'
+import JobMemberService from '#services/job_member_service'
 import {
   encryptInformationRequestToken,
   generateInformationRequestToken,
@@ -63,6 +65,16 @@ async function fixtures(role = 'recruiter') {
     appliedAt: DateTime.now(),
   })
   return { organization, user, candidate, job, application }
+}
+
+async function assignEvaluator(organizationId: string, jobId: string, userId: string) {
+  const roles = await JobMemberService.ensureJobRoles(organizationId)
+  await JobMember.create({
+    organizationId,
+    jobId,
+    userId,
+    roleId: roles.get('evaluator')!.id,
+  })
 }
 
 async function createRequest(options: {
@@ -213,11 +225,11 @@ test.group('Application information requests', (group) => {
   }) => {
     const tenantA = await fixtures('recruiter')
     const tenantB = await fixtures('recruiter')
-    const admin = await User.create({
+    const member = await User.create({
       organizationId: tenantA.organization.id,
-      email: `admin-${randomUUID()}@example.test`,
+      email: `member-${randomUUID()}@example.test`,
       password: 'not-used-in-tests',
-      role: 'admin',
+      role: 'member',
     })
     QueueManager.fake()
 
@@ -229,19 +241,20 @@ test.group('Application information requests', (group) => {
 
     const forbidden = await client
       .post(`/api/v1/dashboard/applications/${tenantA.application.id}/information-requests`)
-      .loginAs(admin)
+      .loginAs(member)
       .json({ fields: [textField] })
     forbidden.assertStatus(403)
   })
 
   test('lets interviewers read requests without letting them manage them', async ({ client }) => {
-    const { organization, application, user } = await fixtures()
+    const { organization, job, application, user } = await fixtures()
     const interviewer = await User.create({
       organizationId: organization.id,
       email: `interviewer-${randomUUID()}@example.test`,
       password: 'not-used-in-tests',
-      role: 'interviewer',
+      role: 'member',
     })
+    await assignEvaluator(organization.id, job.id, interviewer.id)
     QueueManager.fake()
     const item = await createRequest({
       organizationId: organization.id,

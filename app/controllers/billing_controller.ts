@@ -9,6 +9,7 @@ import AuditLogService from '#services/audit_log_service'
 import PlanService from '#services/plan_service'
 import NotchPayService, { NotchPayError, isNotchPayPaymentStatus } from '#services/notchpay_service'
 import { buildCsv, UTF8_BOM } from '#services/csv'
+import AccessScope from '#services/access_scope'
 import {
   checkoutValidator,
   confirmValidator,
@@ -461,12 +462,16 @@ export default class BillingController {
     }
     const payload = await request.validateUsing(exportApplicationsValidator)
 
+    const user = auth.use('web').getUserOrFail()
+    const accessibleJobIds = await AccessScope.jobIds(user, 'applications.read')
     const query = db
       .query()
       .from('applications')
       .join('jobs', 'jobs.id', 'applications.job_id')
       .join('candidates', 'candidates.id', 'applications.candidate_id')
       .where('jobs.organization_id', organization.id)
+      .whereIn('applications.job_id', accessibleJobIds)
+    if (accessibleJobIds.length === 0) query.whereRaw('1 = 0')
       .select(
         'applications.id',
         'applications.status',

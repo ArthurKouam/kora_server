@@ -1063,6 +1063,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/team_invitations_controller').default['updateMemberRole']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'team_invitations.remove_member': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/dashboard/team/members/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/team_invitations_controller').default['removeMember']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/team_invitations_controller').default['removeMember']>>>
+    }
+  }
   'candidates.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/dashboard/candidates'
@@ -1531,6 +1543,66 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/job_evaluation_criteria_controller').default['duplicate']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'job_members.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/dashboard/jobs/:id/members'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/job_members_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/job_members_controller').default['index']>>>
+    }
+  }
+  'job_members.assign': {
+    methods: ["POST"]
+    pattern: '/api/v1/dashboard/jobs/:id/members'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/job_members_controller').default['upsert']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/job_members_controller').default['upsert']>>>
+    }
+  }
+  'job_members.replace': {
+    methods: ["PUT"]
+    pattern: '/api/v1/dashboard/jobs/:id/members/:userId'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { id: ParamValue; userId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/job_members_controller').default['upsert']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/job_members_controller').default['upsert']>>>
+    }
+  }
+  'job_members.update': {
+    methods: ["PATCH"]
+    pattern: '/api/v1/dashboard/jobs/:id/members/:userId'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { id: ParamValue; userId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/job_members_controller').default['upsert']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/job_members_controller').default['upsert']>>>
+    }
+  }
+  'job_members.destroy': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/dashboard/jobs/:id/members/:userId'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { id: ParamValue; userId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/job_members_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/job_members_controller').default['destroy']>>>
+    }
+  }
   'evaluations.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/dashboard/applications/:id/evaluations'
@@ -1733,6 +1805,18 @@ export interface Registry {
       query: ExtractQuery<InferInput<(typeof import('#validators/job').updateJobValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['update']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'jobs.publish': {
+    methods: ["POST"]
+    pattern: '/api/v1/dashboard/jobs/:id/publish'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['publish']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['publish']>>>
     }
   }
   'jobs.destroy': {

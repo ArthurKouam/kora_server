@@ -92,6 +92,7 @@ export type ScannedRoutes = {
     'team_invitations.resend': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'team_invitations.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'team_invitations.update_member_role': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'team_invitations.remove_member': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'candidates.index': { paramsTuple?: []; params?: {} }
     'candidates.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'candidate_documents.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -131,6 +132,11 @@ export type ScannedRoutes = {
     'job_evaluation_criteria.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'job_evaluation_criteria.save': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'job_evaluation_criteria.duplicate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'job_members.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'job_members.assign': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'job_members.replace': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'userId': ParamValue} }
+    'job_members.update': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'userId': ParamValue} }
+    'job_members.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'userId': ParamValue} }
     'evaluations.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'evaluations.upsert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'evaluations.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'evaluationId': ParamValue} }
@@ -148,6 +154,7 @@ export type ScannedRoutes = {
     'job_forms.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'jobs.publish': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'external_api.me': { paramsTuple?: []; params?: {} }
     'external_api.jobs': { paramsTuple?: []; params?: {} }
@@ -210,6 +217,7 @@ export type ScannedRoutes = {
     'interviews.index_all': { paramsTuple?: []; params?: {} }
     'job_evaluation_criteria.sources': { paramsTuple?: []; params?: {} }
     'job_evaluation_criteria.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'job_members.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'evaluations.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'application_notes.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.index': { paramsTuple?: []; params?: {} }
@@ -277,6 +285,7 @@ export type ScannedRoutes = {
     'interviews.index_all': { paramsTuple?: []; params?: {} }
     'job_evaluation_criteria.sources': { paramsTuple?: []; params?: {} }
     'job_evaluation_criteria.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'job_members.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'evaluations.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'application_notes.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.index': { paramsTuple?: []; params?: {} }
@@ -343,10 +352,12 @@ export type ScannedRoutes = {
     'interviews.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'interviews.request_slots': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'job_evaluation_criteria.duplicate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'job_members.assign': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'application_notes.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.store': { paramsTuple?: []; params?: {} }
     'job_forms.publish': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'job_forms.duplicate_draft': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'jobs.publish': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   PUT: {
     'profile.profile.update': { paramsTuple?: []; params?: {} }
@@ -364,6 +375,7 @@ export type ScannedRoutes = {
     'applications.update_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'interviews.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'job_evaluation_criteria.save': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'job_members.replace': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'userId': ParamValue} }
     'evaluations.upsert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'application_notes.update': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'noteId': ParamValue} }
     'job_forms.save_draft': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -376,13 +388,18 @@ export type ScannedRoutes = {
     'job_seeker_profile.destroy_experience': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'job_seeker_profile.destroy_education': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'job_seeker_documents.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'team_invitations.remove_member': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'talent_pool.destroy_note': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'noteId': ParamValue} }
     'talent_pool.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'talent_pool.purge': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'job_members.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'userId': ParamValue} }
     'evaluations.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'evaluationId': ParamValue} }
     'application_notes.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'noteId': ParamValue} }
     'job_forms.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+  }
+  PATCH: {
+    'job_members.update': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'userId': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

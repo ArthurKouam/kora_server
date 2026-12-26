@@ -12,6 +12,8 @@ import ApplicationNote from '#models/application_note'
 import CandidateDocument from '#models/candidate_document'
 import Evaluation from '#models/evaluation'
 import JobEvaluationCriterion from '#models/job_evaluation_criterion'
+import JobMember from '#models/job_member'
+import JobMemberService from '#services/job_member_service'
 import drive from '@adonisjs/drive/services/main'
 
 /**
@@ -72,11 +74,23 @@ export default class CreateDemoRecruitingDataSeeder extends BaseSeeder {
       createdBy: owner.id,
       title: 'Développeur Full-Stack',
       slug: 'developpeur-full-stack',
-      description:
+      description: [
         "Vous rejoindrez l'équipe produit pour concevoir et développer des fonctionnalités web de bout en bout (Vue.js / AdonisJS).",
-      requirements: "3+ ans d'expérience en TypeScript, maîtrise Vue ou React.",
-      responsibilities: '- Développement front & back\n- Revue de code\n- Collaboration design',
-      benefits: '- Télétravail flexible\n- Matériel fourni\n- Formation continue',
+        '',
+        '## Responsabilités',
+        '- Développement front & back',
+        '- Revue de code',
+        '- Collaboration design',
+        '',
+        '## Profil recherché',
+        '- 3+ ans d’expérience en TypeScript',
+        '- Maîtrise de Vue ou React',
+        '',
+        '## Avantages',
+        '- Télétravail flexible',
+        '- Matériel fourni',
+        '- Formation continue',
+      ].join('\n'),
       employmentType: 'full_time',
       workplaceType: 'hybrid',
       experienceLevel: 'senior',
@@ -87,6 +101,16 @@ export default class CreateDemoRecruitingDataSeeder extends BaseSeeder {
       publishedAt: DateTime.now().minus({ days: 5 }),
       city: 'Paris',
       country: 'France',
+    })
+
+    // ── Équipe du poste : Marc évalue les candidatures de l'offre Dev ────
+    const jobRoles = await JobMemberService.ensureJobRoles(organization.id)
+    const marcUser = await User.findByOrFail('email', 'marc@acme.test')
+    await JobMember.create({
+      organizationId: organization.id,
+      jobId: devJob.id,
+      userId: marcUser.id,
+      roleId: jobRoles.get('evaluator')!.id,
     })
 
     // ── Grille d'évaluation par défaut de l'offre Dev ────────────────────
@@ -375,13 +399,13 @@ export default class CreateDemoRecruitingDataSeeder extends BaseSeeder {
         })
       }
 
-      // Entretien pour Marie, assigné à l'interviewer de démo
+      // Entretien pour Marie, assigné à l'évaluateur de démo
       if (data.status === 'interview') {
-        const interviewer = await User.findByOrFail('email', 'marc@acme.test')
+        const evaluator = await User.findByOrFail('email', 'marc@acme.test')
         await Interview.create({
           applicationId: application.id,
           createdBy: owner.id,
-          assignedTo: interviewer.id,
+          assignedTo: evaluator.id,
           scheduledAt: DateTime.now().plus({ days: 2, hours: 10 }),
           duration: 60,
           type: 'video',

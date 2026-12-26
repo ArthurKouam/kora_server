@@ -3,6 +3,7 @@ import User from '#models/user'
 import { signupValidator } from '#validators/user'
 import type { HttpContext } from '@adonisjs/core/http'
 import UserTransformer from '#transformers/user_transformer'
+import JobMemberService from '#services/job_member_service'
 import { DateTime } from 'luxon'
 
 function slugify(value: string): string {
@@ -52,6 +53,8 @@ export default class NewAccountController {
         },
         { client: trx }
       )
+
+      await JobMemberService.ensureJobRoles(organization.id, trx)
 
       return { organization, user }
     })

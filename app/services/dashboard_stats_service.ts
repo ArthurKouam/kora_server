@@ -63,16 +63,30 @@ function buildStat(current: number, previous: number): DashboardStat {
 }
 
 export default class DashboardStatsService {
+  /** Restreint une requête aux postes accessibles ; une liste vide ne renvoie rien. */
+  private static filterByJobIds(
+    query: { whereIn: Function; whereRaw: Function },
+    column: string,
+    jobIds?: string[]
+  ) {
+    if (jobIds === undefined) return query
+    if (jobIds.length === 0) return query.whereRaw('1 = 0')
+    return query.whereIn(column, jobIds)
+  }
+
   /**
    * Récupère les 4 KPI en parallèle (Promise.all).
    * Latence totale = celle de la requête la plus lente, pas la somme des 4.
    */
-  static async getStats(organizationId: string) {
+  static async getStats(
+    organizationId: string,
+    scope: { jobIds?: string[]; applicationJobIds?: string[] } = {}
+  ) {
     const [openJobs, activeCandidates, interviewsThisWeek, avgTimeToHire] = await Promise.all([
-      this.getOpenJobsStat(organizationId),
-      this.getActiveCandidatesStat(organizationId),
-      this.getInterviewsThisWeekStat(organizationId),
-      this.getAverageTimeToHireStat(organizationId),
+      this.getOpenJobsStat(organizationId, scope.jobIds),
+      this.getActiveCandidatesStat(organizationId, scope.applicationJobIds ?? scope.jobIds),
+      this.getInterviewsThisWeekStat(organizationId, scope.applicationJobIds ?? scope.jobIds),
+      this.getAverageTimeToHireStat(organizationId, scope.applicationJobIds ?? scope.jobIds),
     ])
 
     return { openJobs, activeCandidates, interviewsThisWeek, avgTimeToHire }
@@ -83,15 +97,17 @@ export default class DashboardStatsService {
    * pour l'organisation donnée.
    */
   static async getApplicationStatusStats(
-    organizationId: string
+    organizationId: string,
+    jobIds?: string[]
   ): Promise<ApplicationStatusCount[]> {
     const statuses = ['new', 'shortlisted', 'interview', 'offer']
 
-    const rows = await db
+    const base = db
       .from('applications as a')
       .innerJoin('jobs as j', 'j.id', 'a.job_id')
       .where('j.organization_id', organizationId)
       .whereIn('a.status', statuses)
+    const rows = await this.filterByJobIds(base, 'j.id', jobIds)
       .select('a.status', db.raw('COUNT(*) as count'))
       .groupBy('a.status')
 
@@ -115,13 +131,17 @@ export default class DashboardStatsService {
    * Récupère le nombre de postes par statut (Draft, Published, Paused, Closed)
    * pour l'organisation donnée.
    */
-  static async getJobStatusStats(organizationId: string): Promise<JobStatusCount[]> {
+  static async getJobStatusStats(
+    organizationId: string,
+    jobIds?: string[]
+  ): Promise<JobStatusCount[]> {
     const statuses = ['draft', 'published', 'paused', 'closed']
 
-    const rows = await db
+    const base = db
       .from('jobs')
       .where('organization_id', organizationId)
       .whereIn('status', statuses)
+    const rows = await this.filterByJobIds(base, 'jobs.id', jobIds)
       .select('status', db.raw('COUNT(*) as count'))
       .groupBy('status')
 
@@ -145,11 +165,14 @@ export default class DashboardStatsService {
    * Récupère la liste des prochains entretiens (7 prochains jours)
    * avec le nom du candidat, du poste, la date, le type et l'interviewer.
    */
-  static async getUpcomingInterviews(organizationId: string): Promise<UpcomingInterview[]> {
+  static async getUpcomingInterviews(
+    organizationId: string,
+    jobIds?: string[]
+  ): Promise<UpcomingInterview[]> {
     const now = DateTime.now().toSQL()
     const inOneWeek = DateTime.now().plus({ days: 7 }).toSQL()
 
-    const rows = await db
+    const base = db
       .from('interviews as i')
       .innerJoin('applications as a', 'a.id', 'i.application_id')
       .innerJoin('jobs as j', 'j.id', 'a.job_id')
@@ -160,7 +183,7 @@ export default class DashboardStatsService {
       .where('i.scheduled_at', '<=', inOneWeek)
       .whereNot('i.status', 'cancelled')
       .orderBy('i.scheduled_at', 'asc')
-      .select(
+    const rows = await this.filterByJobIds(base, 'j.id', jobIds).select(
         'i.id',
         'c.first_name as candidateFirstName',
         'c.last_name as candidateLastName',
@@ -173,7 +196,7 @@ export default class DashboardStatsService {
         'a.id as applicationId'
       )
 
-    return rows.map((row) => ({
+    return rows.map((row: Record<string, any>) => ({
       id: row.id,
       candidateName: `${row.candidateFirstName || ''} ${row.candidateLastName || ''}`.trim(),
       jobTitle: row.jobTitle,
@@ -193,13 +216,11 @@ export default class DashboardStatsService {
    *          (comme pour les applications avec application_status_history).
    * Index utilisés : jobs(organization_id, status) et job_status_history(job_id, created_at).
    */
-  static async getOpenJobsStat(organizationId: string): Promise<DashboardStat> {
+  static async getOpenJobsStat(organizationId: string, jobIds?: string[]): Promise<DashboardStat> {
     const weekAgo = DateTime.now().minus({ days: 7 }).toSQL()
 
-    const row = await db
-      .from('jobs as j')
-      .where('j.organization_id', organizationId)
-      .select(
+    const base = db.from('jobs as j').where('j.organization_id', organizationId)
+    const row = await this.filterByJobIds(base, 'j.id', jobIds).select(
         db.raw(`SUM(CASE WHEN j.status = 'published' THEN 1 ELSE 0 END) as current_count`),
         db.raw(
           `SUM(CASE
@@ -249,16 +270,19 @@ export default class DashboardStatsService {
    * Index utilisés : applications UNIQUE(job_id, candidate_id) pour le join,
    * application_status_history INDEX(application_id) pour la sous-requête corrélée.
    */
-  static async getActiveCandidatesStat(organizationId: string): Promise<DashboardStat> {
+  static async getActiveCandidatesStat(
+    organizationId: string,
+    jobIds?: string[]
+  ): Promise<DashboardStat> {
     const weekAgo = DateTime.now().minus({ days: 7 }).toSQL()
     const statuses = ACTIVE_APPLICATION_STATUSES
     const inClause = statuses.map(() => '?').join(',')
 
-    const row = await db
+    const base = db
       .from('applications as a')
       .innerJoin('jobs as j', 'j.id', 'a.job_id')
       .where('j.organization_id', organizationId)
-      .select(
+    const row = await this.filterByJobIds(base, 'j.id', jobIds).select(
         db.raw(
           `COUNT(DISTINCT CASE WHEN a.status IN (${inClause}) THEN a.candidate_id END) as current_count`,
           statuses
@@ -295,20 +319,23 @@ export default class DashboardStatsService {
    * Index utilisé : interviews(scheduled_at) - le whereBetween restreint le scan
    * aux 14 derniers jours avant même l'agrégation.
    */
-  static async getInterviewsThisWeekStat(organizationId: string): Promise<DashboardStat> {
+  static async getInterviewsThisWeekStat(
+    organizationId: string,
+    jobIds?: string[]
+  ): Promise<DashboardStat> {
     const now = DateTime.now()
     const weekStart = now.startOf('week') // lundi 00:00
     const weekEnd = weekStart.plus({ weeks: 1 }) // lundi prochain (exclusif)
     const prevWeekStart = weekStart.minus({ weeks: 1 })
 
-    const row = await db
+    const base = db
       .from('interviews as i')
       .innerJoin('applications as a', 'a.id', 'i.application_id')
       .innerJoin('jobs as j', 'j.id', 'a.job_id')
       .where('j.organization_id', organizationId)
       .andWhereNot('i.status', 'cancelled')
       .whereBetween('i.scheduled_at', [prevWeekStart.toSQL()!, weekEnd.toSQL()!])
-      .select(
+    const row = await this.filterByJobIds(base, 'j.id', jobIds).select(
         db.raw(
           `SUM(CASE WHEN i.scheduled_at >= ? AND i.scheduled_at < ? THEN 1 ELSE 0 END) as current_count`,
           [weekStart.toSQL(), weekEnd.toSQL()]
@@ -335,12 +362,15 @@ export default class DashboardStatsService {
    * Attention pour l'UI : ici une baisse (trend: 'down') est une BONNE nouvelle,
    * contrairement aux 3 autres KPI. À gérer côté controller/front (voir positiveDirection).
    */
-  static async getAverageTimeToHireStat(organizationId: string): Promise<DashboardStat> {
+  static async getAverageTimeToHireStat(
+    organizationId: string,
+    jobIds?: string[]
+  ): Promise<DashboardStat> {
     const now = DateTime.now()
     const weekStart = now.minus({ days: 7 })
     const twoWeeksAgo = now.minus({ days: 14 })
 
-    const rows = await db
+    const base = db
       .from('applications as a')
       .innerJoin('jobs as j', 'j.id', 'a.job_id')
       .where('j.organization_id', organizationId)
@@ -348,7 +378,7 @@ export default class DashboardStatsService {
       .whereNotNull('a.hired_at')
       .whereNotNull('a.applied_at')
       .where('a.hired_at', '>=', twoWeeksAgo.toSQL()!)
-      .select('a.applied_at', 'a.hired_at')
+    const rows = await this.filterByJobIds(base, 'j.id', jobIds).select('a.applied_at', 'a.hired_at')
 
     const currentDurations: number[] = []
     const previousDurations: number[] = []

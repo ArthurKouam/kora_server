@@ -1,25 +1,23 @@
-import Application from '#models/application'
 import ApplicationNote from '#models/application_note'
 import {
   createApplicationNoteValidator,
   updateApplicationNoteValidator,
 } from '#validators/application_note'
 import type { HttpContext } from '@adonisjs/core/http'
+import AccessScope from '#services/access_scope'
 
 /**
  * Notes internes d'équipe sur une candidature. Visibles uniquement du staff
  * de l'organisation.
  */
 export default class ApplicationNotesController {
-  private async scopedApplication(auth: HttpContext['auth'], applicationId: string) {
+  private async scopedApplication(
+    auth: HttpContext['auth'],
+    applicationId: string,
+    permission: 'applications.read' | 'applications.note' = 'applications.read'
+  ) {
     const user = auth.use('web').getUserOrFail()
-    const organizationId = user.organizationId
-    if (!organizationId) return null
-
-    return Application.query()
-      .where('id', applicationId)
-      .andWhereHas('job', (jobsQuery) => jobsQuery.where('organization_id', organizationId))
-      .first()
+    return AccessScope.scopedApplication(user, applicationId, permission)
   }
 
   /**
@@ -42,7 +40,7 @@ export default class ApplicationNotesController {
    */
   async store({ auth, params, request, response }: HttpContext) {
     const user = auth.use('web').getUserOrFail()
-    const application = await this.scopedApplication(auth, String(params.id))
+    const application = await this.scopedApplication(auth, String(params.id), 'applications.note')
     if (!application) return response.notFound({ error: 'Application not found' })
 
     const payload = await request.validateUsing(createApplicationNoteValidator)
@@ -62,7 +60,7 @@ export default class ApplicationNotesController {
    */
   async update({ auth, params, request, response }: HttpContext) {
     const user = auth.use('web').getUserOrFail()
-    const application = await this.scopedApplication(auth, String(params.id))
+    const application = await this.scopedApplication(auth, String(params.id), 'applications.note')
     if (!application) return response.notFound({ error: 'Application not found' })
 
     const note = await ApplicationNote.query()
@@ -87,7 +85,7 @@ export default class ApplicationNotesController {
    */
   async destroy({ auth, params, response }: HttpContext) {
     const user = auth.use('web').getUserOrFail()
-    const application = await this.scopedApplication(auth, String(params.id))
+    const application = await this.scopedApplication(auth, String(params.id), 'applications.note')
     if (!application) return response.notFound({ error: 'Application not found' })
 
     const note = await ApplicationNote.query()

@@ -3,6 +3,7 @@ import Candidate from '#models/candidate'
 import CandidateDocument from '#models/candidate_document'
 import CandidateSkill from '#models/candidate_skill'
 import Job from '#models/job'
+import JobMember from '#models/job_member'
 import Organization from '#models/organization'
 import Plan from '#models/plan'
 import Skill from '#models/skill'
@@ -11,6 +12,7 @@ import TalentPoolNote from '#models/talent_pool_note'
 import TalentPoolTag from '#models/talent_pool_tag'
 import Tag from '#models/tag'
 import User from '#models/user'
+import JobMemberService from '#services/job_member_service'
 import TalentPoolService, { RETENTION_MONTHS } from '#services/talent_pool_service'
 import db from '@adonisjs/lucid/services/db'
 import mail from '@adonisjs/mail/services/main'
@@ -770,13 +772,20 @@ test.group('Vivier - isolation entre organisations', (group) => {
 test.group('Vivier - RBAC', (group) => {
   group.each.setup(fakeMail)
 
-  test('un interviewer lit le vivier mais ne le modifie pas', async ({ client, assert }) => {
-    const { organization, user, application } = await fixtures()
+  test('un évaluateur lit le vivier mais ne le modifie pas', async ({ client, assert }) => {
+    const { organization, user, job, application } = await fixtures()
     const interviewer = await User.create({
       organizationId: organization.id,
-      email: `interviewer-${randomUUID()}@example.test`,
+      email: `evaluator-${randomUUID()}@example.test`,
       password: 'not-used-in-tests',
-      role: 'interviewer',
+      role: 'member',
+    })
+    const roles = await JobMemberService.ensureJobRoles(organization.id)
+    await JobMember.create({
+      organizationId: organization.id,
+      jobId: job.id,
+      userId: interviewer.id,
+      roleId: roles.get('evaluator')!.id,
     })
 
     await client

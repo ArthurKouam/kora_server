@@ -19,15 +19,17 @@ import {
 } from '#validators/information_request'
 import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
+import AccessScope from '#services/access_scope'
 
 type SqlError = Error & { code?: string; constraint?: string }
 
 export default class InformationRequestsController {
-  private async findScopedApplication(organizationId: string, applicationId: string) {
-    return Application.query()
-      .where('id', applicationId)
-      .andWhereHas('job', (query) => query.where('organization_id', organizationId))
-      .first()
+  private async findScopedApplication(
+    user: import('#models/user').default,
+    applicationId: string,
+    permission: 'applications.read' | 'applications.request_information'
+  ) {
+    return AccessScope.scopedApplication(user, applicationId, permission)
   }
 
   private scopedRequest(organizationId: string, applicationId: string, requestId: string) {
@@ -68,7 +70,7 @@ export default class InformationRequestsController {
     }
 
     const applicationId = String(params.id)
-    if (!(await this.findScopedApplication(user.organizationId, applicationId))) {
+    if (!(await this.findScopedApplication(user, applicationId, 'applications.request_information'))) {
       return response.notFound({ error: 'Application not found' })
     }
 
@@ -139,7 +141,7 @@ export default class InformationRequestsController {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
     const applicationId = String(params.id)
-    if (!(await this.findScopedApplication(user.organizationId, applicationId))) {
+    if (!(await this.findScopedApplication(user, applicationId, 'applications.read'))) {
       return response.notFound({ error: 'Application not found' })
     }
 
@@ -156,6 +158,12 @@ export default class InformationRequestsController {
     if (!user.organizationId) {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
+    const application = await this.findScopedApplication(
+      user,
+      String(params.id),
+      'applications.read'
+    )
+    if (!application) return response.notFound({ error: 'Application not found' })
     await this.expireOpenRequests(String(params.id))
     const informationRequest = await this.scopedRequest(
       user.organizationId,
@@ -171,6 +179,12 @@ export default class InformationRequestsController {
     if (!user.organizationId) {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
+    const application = await this.findScopedApplication(
+      user,
+      String(params.id),
+      'applications.request_information'
+    )
+    if (!application) return response.notFound({ error: 'Application not found' })
     await this.expireOpenRequests(String(params.id))
     const informationRequest = await this.scopedRequest(
       user.organizationId,
@@ -197,6 +211,12 @@ export default class InformationRequestsController {
     if (!user.organizationId) {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
+    const application = await this.findScopedApplication(
+      user,
+      String(params.id),
+      'applications.request_information'
+    )
+    if (!application) return response.notFound({ error: 'Application not found' })
     await this.expireOpenRequests(String(params.id))
     const informationRequest = await this.scopedRequest(
       user.organizationId,
@@ -425,6 +445,12 @@ export default class InformationRequestsController {
     if (!user.organizationId) {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
+    const application = await this.findScopedApplication(
+      user,
+      String(params.id),
+      'applications.read'
+    )
+    if (!application) return response.notFound({ error: 'Application not found' })
     const informationRequest = await this.scopedRequest(
       user.organizationId,
       String(params.id),

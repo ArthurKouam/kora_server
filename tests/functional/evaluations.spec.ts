@@ -3,6 +3,8 @@ import Candidate from '#models/candidate'
 import Interview from '#models/interview'
 import Job from '#models/job'
 import JobEvaluationCriterion from '#models/job_evaluation_criterion'
+import JobMember from '#models/job_member'
+import JobMemberService from '#services/job_member_service'
 import Organization from '#models/organization'
 import User from '#models/user'
 import testUtils from '@adonisjs/core/services/test_utils'
@@ -13,12 +15,14 @@ import { randomUUID } from 'node:crypto'
 
 async function fixtures(role = 'recruiter') {
   const suffix = randomUUID()
+  const isEvaluator = role === 'interviewer'
+  const userRole = isEvaluator ? 'member' : role
   const organization = await Organization.create({ name: `Org ${suffix}`, slug: `org-${suffix}` })
   const user = await User.create({
     organizationId: organization.id,
     email: `staff-${suffix}@example.test`,
     password: 'not-used-in-tests',
-    role,
+    role: userRole,
   })
   const candidate = await Candidate.create({
     organizationId: organization.id,
@@ -44,8 +48,20 @@ async function fixtures(role = 'recruiter') {
     status: 'interview',
     appliedAt: DateTime.now(),
   })
+  if (isEvaluator) await assignEvaluator(organization.id, job.id, user.id)
   return { organization, user, candidate, job, criteria, application }
 }
+
+async function assignEvaluator(organizationId: string, jobId: string, userId: string) {
+  const roles = await JobMemberService.ensureJobRoles(organizationId)
+  await JobMember.create({
+    organizationId,
+    jobId,
+    userId,
+    roleId: roles.get('evaluator')!.id,
+  })
+}
+
 
 function criterionScores(criteria: JobEvaluationCriterion[], score: number) {
   return criteria.map((criterion) => ({ criterionId: criterion.id, score }))
@@ -142,7 +158,8 @@ test.group('Application evaluations', (group) => {
   })
 
   test('denies an interviewer who is not assigned to the interview', async ({ client }) => {
-    const { organization, user: interviewer, application, criteria } = await fixtures('interviewer')
+    const { organization, user: interviewer, job, application, criteria } =
+      await fixtures('interviewer')
     const interview = await Interview.create({
       applicationId: application.id,
       createdBy: interviewer.id,
@@ -154,8 +171,9 @@ test.group('Application evaluations', (group) => {
       organizationId: organization.id,
       email: `other-${randomUUID()}@example.test`,
       password: 'not-used-in-tests',
-      role: 'interviewer',
+      role: 'member',
     })
+    await assignEvaluator(organization.id, job.id, other.id)
 
     const response = await client
       .put(`/api/v1/dashboard/applications/${application.id}/evaluations`)

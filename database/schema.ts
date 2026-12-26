@@ -628,6 +628,27 @@ export class JobFormVersionSchema extends BaseModel {
   declare version: number
 }
 
+export class JobMemberSchema extends BaseModel {
+  static $columns = ['createdAt', 'description', 'id', 'jobId', 'organizationId', 'roleId', 'updatedAt', 'userId'] as const
+  $columns = JobMemberSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare jobId: string
+  @column()
+  declare organizationId: string
+  @column()
+  declare roleId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare userId: string
+}
+
 export class JobSeekerDocumentSchema extends BaseModel {
   static $columns = ['createdAt', 'filePath', 'fileSize', 'id', 'isDefault', 'jobSeekerId', 'mimeType', 'name', 'type', 'updatedAt'] as const
   $columns = JobSeekerDocumentSchema.$columns
@@ -867,12 +888,10 @@ export class JobStatusHistorySchema extends BaseModel {
 }
 
 export class JobSchema extends BaseModel {
-  static $columns = ['activeFormVersionId', 'benefits', 'city', 'closingDate', 'country', 'createdAt', 'createdBy', 'description', 'employmentType', 'experienceLevel', 'headcount', 'id', 'location', 'organizationId', 'publishedAt', 'requirements', 'responsibilities', 'salaryCurrency', 'salaryMax', 'salaryMin', 'slug', 'status', 'title', 'updatedAt', 'workplaceType'] as const
+  static $columns = ['activeFormVersionId', 'city', 'closingDate', 'country', 'createdAt', 'createdBy', 'description', 'employmentType', 'experienceLevel', 'headcount', 'id', 'location', 'organizationId', 'publishedAt', 'salaryCurrency', 'salaryMax', 'salaryMin', 'showSalary', 'slug', 'status', 'title', 'updatedAt', 'workplaceType'] as const
   $columns = JobSchema.$columns
   @column()
   declare activeFormVersionId: string | null
-  @column()
-  declare benefits: string | null
   @column()
   declare city: string | null
   @column.date()
@@ -900,15 +919,13 @@ export class JobSchema extends BaseModel {
   @column.dateTime()
   declare publishedAt: DateTime | null
   @column()
-  declare requirements: string | null
-  @column()
-  declare responsibilities: string | null
-  @column()
   declare salaryCurrency: string | null
   @column()
   declare salaryMax: string | null
   @column()
   declare salaryMin: string | null
+  @column()
+  declare showSalary: boolean
   @column()
   declare slug: string
   @column()
@@ -945,7 +962,7 @@ export class NotificationSchema extends BaseModel {
 }
 
 export class OrganizationRoleSchema extends BaseModel {
-  static $columns = ['createdAt', 'createdByUserId', 'description', 'id', 'name', 'organizationId', 'permissions', 'updatedAt'] as const
+  static $columns = ['createdAt', 'createdByUserId', 'description', 'id', 'name', 'organizationId', 'permissions', 'scope', 'systemKey', 'updatedAt'] as const
   $columns = OrganizationRoleSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -961,6 +978,10 @@ export class OrganizationRoleSchema extends BaseModel {
   declare organizationId: string
   @column()
   declare permissions: any
+  @column()
+  declare scope: string
+  @column()
+  declare systemKey: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }

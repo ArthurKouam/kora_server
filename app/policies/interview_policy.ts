@@ -1,33 +1,49 @@
 import { BasePolicy } from '@adonisjs/bouncer'
+import Application from '#models/application'
 import type Interview from '#models/interview'
 import type User from '#models/user'
-import { can } from '#services/authorization'
+import { canOnJob } from '#services/authorization'
 
 /**
  * Règles contextuelles sur les entretiens.
- * Le RBAC global (rôles) est géré par le middleware `permission` ;
- * ce Bouncer ajoute la dimension ressource :
- * un interviewer ne travaille que sur les entretiens qui lui sont assignés.
+ *
+ * Le RBAC global laisse passer les rôles d'organisation et les rôles de poste ;
+ * ce Bouncer vérifie que la permission s'applique bien au poste de l'entretien
+ * et, pour un simple évaluateur, que l'entretien lui est assigné.
  */
 export default class InterviewPolicy extends BasePolicy {
-  /**
-   * Mise à jour complète (statut + notes) : rôles pipeline.
-   */
-  async update(user: User, _interview: Interview) {
-    return can(user, 'interviews.update')
+  private async jobIdFor(interview: Interview): Promise<string | null> {
+    const application = await Application.query()
+      .where('id', interview.applicationId)
+      .select('job_id')
+      .first()
+    return application?.jobId ?? null
   }
 
-  /**
-   * Feedback (notes) : tout rôle avec `interviews.feedback`, mais
-   * l'interviewer doit être assigné à l'entretien concerné.
-   */
+  async update(user: User, interview: Interview) {
+    const jobId = await this.jobIdFor(interview)
+    if (!jobId) return false
+    return canOnJob(user, jobId, 'interviews.update', user.organizationId)
+  }
+
   async updateFeedback(user: User, interview: Interview) {
-    if (!(await can(user, 'interviews.feedback'))) return false
+    const jobId = await this.jobIdFor(interview)
+    if (!jobId) return false
 
-    // Les autres rôles ont interviews.update : accès complet
-    if (await can(user, 'interviews.update')) return true
+    const canFeedback = await canOnJob(
+      user,
+      jobId,
+      'interviews.feedback',
+      user.organizationId
+    )
+    if (!canFeedback) return false
 
-    // Interviewer : uniquement ses entretiens assignés
+    if (
+      await canOnJob(user, jobId, 'interviews.update', user.organizationId)
+    ) {
+      return true
+    }
+
     return interview.assignedTo === user.id
   }
 }

@@ -90,6 +90,7 @@ export interface ApiDefinition {
     resend: typeof routes['team_invitations.resend']
     cancel: typeof routes['team_invitations.cancel']
     updateMemberRole: typeof routes['team_invitations.update_member_role']
+    removeMember: typeof routes['team_invitations.remove_member']
   }
   jobSeekerAuth: {
     signup: typeof routes['job_seeker_auth.signup']
@@ -187,6 +188,13 @@ export interface ApiDefinition {
     save: typeof routes['job_evaluation_criteria.save']
     duplicate: typeof routes['job_evaluation_criteria.duplicate']
   }
+  jobMembers: {
+    index: typeof routes['job_members.index']
+    assign: typeof routes['job_members.assign']
+    replace: typeof routes['job_members.replace']
+    update: typeof routes['job_members.update']
+    destroy: typeof routes['job_members.destroy']
+  }
   evaluations: {
     index: typeof routes['evaluations.index']
     upsert: typeof routes['evaluations.upsert']
@@ -203,6 +211,7 @@ export interface ApiDefinition {
     store: typeof routes['jobs.store']
     show: typeof routes['jobs.show']
     update: typeof routes['jobs.update']
+    publish: typeof routes['jobs.publish']
     destroy: typeof routes['jobs.destroy']
   }
   jobForms: {

@@ -4,6 +4,7 @@ import CandidateDocument from '#models/candidate_document'
 import TalentPoolEntry from '#models/talent_pool_entry'
 import { streamCandidateDocument } from '#services/document_download'
 import AuditLogService from '#services/audit_log_service'
+import AccessScope from '#services/access_scope'
 import Mailer from '#services/mailer'
 import { updateApplicationStatusValidator } from '#validators/application'
 import type { HttpContext } from '@adonisjs/core/http'
@@ -25,9 +26,15 @@ export default class ApplicationsController {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
 
+    const scoped = await AccessScope.scopedApplication(
+      user,
+      String(params.id),
+      'applications.read'
+    )
+    if (!scoped) return response.notFound({ error: 'Application not found' })
+
     const application = await Application.query()
-      .where('id', String(params.id))
-      .andWhereHas('job', (jobsQuery) => jobsQuery.where('organization_id', organizationId))
+      .where('id', scoped.id)
       .preload('candidate')
       .preload('job', (jobsQuery) =>
         jobsQuery
@@ -58,11 +65,14 @@ export default class ApplicationsController {
     }
 
     // Le bouton « Ajouter au vivier » se désactive si le candidat y est déjà.
-    const poolEntry = await TalentPoolEntry.query()
-      .where('organization_id', organizationId)
-      .where('candidate_id', application.candidateId)
-      .select('id', 'status')
-      .first()
+    const canReadPool = await AccessScope.hasOrgPermission(user, 'talent_pool.read')
+    const poolEntry = canReadPool
+      ? await TalentPoolEntry.query()
+          .where('organization_id', organizationId)
+          .where('candidate_id', application.candidateId)
+          .select('id', 'status')
+          .first()
+      : null
 
     return response.ok({
       ...application.serialize(),
@@ -83,7 +93,9 @@ export default class ApplicationsController {
       formVersion: application.formVersionId
         ? { id: application.formVersionId, definition: formDefinition }
         : null,
-      talentPool: poolEntry ? { id: poolEntry.id, status: poolEntry.status } : null,
+      ...(canReadPool
+        ? { talentPool: poolEntry ? { id: poolEntry.id, status: poolEntry.status } : null }
+        : {}),
     })
   }
 
@@ -99,10 +111,12 @@ export default class ApplicationsController {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
 
-    const application = await Application.query()
-      .where('id', String(params.id))
-      .andWhereHas('job', (jobsQuery) => jobsQuery.where('organization_id', organizationId))
-      .firstOrFail()
+    const application = await AccessScope.scopedApplication(
+      user,
+      String(params.id),
+      'applications.pipeline'
+    )
+    if (!application) return response.notFound({ error: 'Application not found' })
 
     const payload = await request.validateUsing(updateApplicationStatusValidator)
 
@@ -195,11 +209,12 @@ export default class ApplicationsController {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
 
-    // Le document doit appartenir à une candidature d'un job de l'org
-    const application = await Application.query()
-      .where('id', String(params.id))
-      .andWhereHas('job', (jobsQuery) => jobsQuery.where('organization_id', organizationId))
-      .first()
+    // Le document doit appartenir à une candidature d'un job accessible
+    const application = await AccessScope.scopedApplication(
+      user,
+      String(params.id),
+      'applications.read'
+    )
 
     if (!application) {
       return response.notFound({ error: 'Application not found' })

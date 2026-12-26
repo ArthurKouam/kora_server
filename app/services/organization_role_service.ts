@@ -13,12 +13,7 @@ import {
 } from '#services/authorization'
 import PlanService from '#services/plan_service'
 
-export const INVITABLE_BUILT_IN_ROLES = [
-  'admin',
-  'recruiter',
-  'hiring_manager',
-  'interviewer',
-] as const
+export const INVITABLE_BUILT_IN_ROLES = ['admin', 'recruiter', 'member'] as const
 
 export interface OrganizationRolePayload {
   name: string
@@ -49,6 +44,7 @@ export default class OrganizationRoleService {
   static async list(organizationId: string) {
     return OrganizationRole.query()
       .where('organization_id', organizationId)
+      .where('scope', 'organization')
       .orderBy('created_at', 'asc')
   }
 
@@ -57,6 +53,7 @@ export default class OrganizationRoleService {
     return OrganizationRole.query()
       .where('id', id)
       .where('organization_id', organizationId)
+      .where('scope', 'organization')
       .first()
   }
 
@@ -67,6 +64,7 @@ export default class OrganizationRoleService {
   ): Promise<boolean> {
     const query = OrganizationRole.query()
       .where('organization_id', organizationId)
+      .where('scope', 'organization')
       .whereRaw('LOWER(name) = ?', [name.trim().toLowerCase()])
     if (excludeId) query.whereNot('id', excludeId)
     return Boolean(await query.first())
@@ -84,6 +82,8 @@ export default class OrganizationRoleService {
       description: payload.description?.trim() || null,
       // `pg` sérialise un tableau JS en littéral Postgres : on écrit du JSON.
       permissions: JSON.stringify(normalizePermissionList(payload.permissions)),
+      scope: 'organization',
+      systemKey: null,
     })
   }
 
@@ -175,6 +175,7 @@ export default class OrganizationRoleService {
 
     const roles = await OrganizationRole.query()
       .where('organization_id', organization.id)
+      .where('scope', 'organization')
       .orderBy('name', 'asc')
 
     return [
@@ -206,6 +207,7 @@ export default class OrganizationRoleService {
     const exists = await OrganizationRole.query()
       .where('id', id)
       .where('organization_id', organization.id)
+      .where('scope', 'organization')
       .select('id')
       .first()
     return exists ? customRoleKey(id) : null
@@ -228,6 +230,7 @@ export default class OrganizationRoleService {
       const uniqueIds = Array.from(new Set(customIds))
       const customRoles = await OrganizationRole.query()
         .where('organization_id', organizationId)
+        .where('scope', 'organization')
         .whereIn('id', uniqueIds)
         .select('id', 'name')
       for (const role of customRoles) labels.set(customRoleKey(role.id), role.name)

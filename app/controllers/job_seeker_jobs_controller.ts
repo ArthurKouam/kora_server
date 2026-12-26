@@ -145,9 +145,6 @@ export default class JobSeekerJobsController {
       job: {
         ...jobSummary(job),
         description: job.description,
-        requirements: job.requirements,
-        responsibilities: job.responsibilities,
-        benefits: job.benefits,
         organization: job.organization
           ? {
               ...jobSummary(job).organization,

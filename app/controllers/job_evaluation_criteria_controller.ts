@@ -5,17 +5,20 @@ import {
   saveJobEvaluationCriteriaValidator,
 } from '#validators/job_evaluation_criteria'
 import type { HttpContext } from '@adonisjs/core/http'
+import AccessScope from '#services/access_scope'
+import type { Permission } from '#services/authorization'
 
 export default class JobEvaluationCriteriaController {
   /**
    * Offre de l'organisation courante, ou `null` si hors tenant.
    */
-  private async scopedJob(auth: HttpContext['auth'], jobId: string) {
+  private async scopedJob(
+    auth: HttpContext['auth'],
+    jobId: string,
+    permission: Permission = 'jobs.read'
+  ) {
     const user = auth.use('web').getUserOrFail()
-    const organizationId = user.organizationId
-    if (!organizationId) return null
-
-    return Job.query().where('id', jobId).where('organization_id', organizationId).first()
+    return AccessScope.scopedJob(user, jobId, permission)
   }
 
   /**
@@ -49,7 +52,7 @@ export default class JobEvaluationCriteriaController {
    * Remplace l'intégralité de la grille (position = ordre du tableau).
    */
   async save({ auth, params, request, response }: HttpContext) {
-    const job = await this.scopedJob(auth, String(params.id))
+    const job = await this.scopedJob(auth, String(params.id), 'jobs.update')
     if (!job) return response.notFound({ error: 'Job not found' })
 
     const existing = await JobEvaluationCriterion.query().where('job_id', job.id)
@@ -80,7 +83,7 @@ export default class JobEvaluationCriteriaController {
    * Copie la grille d'une autre offre de la même organisation.
    */
   async duplicate({ auth, params, request, response }: HttpContext) {
-    const job = await this.scopedJob(auth, String(params.id))
+    const job = await this.scopedJob(auth, String(params.id), 'jobs.update')
     if (!job) return response.notFound({ error: 'Job not found' })
 
     const existing = await JobEvaluationCriterion.query().where('job_id', job.id)
@@ -131,8 +134,10 @@ export default class JobEvaluationCriteriaController {
       return response.forbidden({ error: 'User does not belong to any organization' })
     }
 
+    const accessibleIds = await AccessScope.jobIds(user, 'jobs.read')
     const jobs = await Job.query()
       .where('organization_id', organizationId)
+      .whereIn('id', accessibleIds)
       .preload('evaluationCriteria')
       .orderBy('title', 'asc')
 
